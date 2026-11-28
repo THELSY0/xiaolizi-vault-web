@@ -1,0 +1,7 @@
+node_modules/
+android/local.properties
+android/keystore.properties
+android/**/build/
+android/.gradle/
+www/vendor/capacitor-plugins.js
+.local-sdk/

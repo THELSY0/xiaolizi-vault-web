@@ -1,0 +1,23 @@
+{
+  "name": "xiaolizi-android",
+  "version": "1.12.0",
+  "private": true,
+  "description": "小栗子密码管理器 Android 版（Capacitor）",
+  "scripts": {
+    "build:plugins": "esbuild src/capacitor-plugins.js --bundle --format=iife --outfile=www/vendor/capacitor-plugins.js",
+    "sync": "npm run build:plugins && cap sync android",
+    "open:android": "cap open android",
+    "apk:debug": "cd android && gradlew.bat assembleDebug",
+    "aab:release": "cd android && gradlew.bat bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/clipboard": "8.0.1",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "^0.28.2"
+  }
+}

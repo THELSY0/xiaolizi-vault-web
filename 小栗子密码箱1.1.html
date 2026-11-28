@@ -1,0 +1,3619 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小栗子 · 密码管理</title>
+<style>
+:root{
+  --bg:#F1F0EB; --surface:#FFFFFF; --surface-2:#F8F7F2;
+  --ink:#2A332C; --ink-soft:#5C685E; --ink-faint:#8A948B;
+  --line:#E1E1D7;
+  --accent:#8EA88D; --accent-ink:#5E7A5D; --accent-soft:#E5ECE3;
+  --root:#B0713F; --root-soft:#F4E9DD;
+  --primary:#5E7A5D; --primary-soft:#E5ECE3;
+  --secondary:#5B7A8C; --secondary-soft:#E3ECF1;
+  --warn:#B0713F; --good:#438855; --danger:#B04A3F;
+  --glass:rgba(241,240,235,.82);
+  --shadow:0 1px 2px rgba(42,51,44,.05), 0 10px 30px rgba(42,51,44,.07);
+}
+[data-theme="dark"]{
+  --bg:#161B17; --surface:#1F2620; --surface-2:#1A211C;
+  --ink:#E7EBE4; --ink-soft:#9FAC9F; --ink-faint:#6F7C70;
+  --line:#2E372F;
+  --accent:#8EA88D; --accent-ink:#A9C4A7; --accent-soft:#263127;
+  --root:#D19A6A; --root-soft:#33281F;
+  --primary:#A9C4A7; --primary-soft:#263127;
+  --secondary:#8FB3C6; --secondary-soft:#1F2A30;
+  --warn:#D19A6A; --good:#6FAF80; --danger:#D9776B;
+  --glass:rgba(22,27,23,.82);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body, .card, .topbar, .tabbar, .sheet, .field input, .field select, .field textarea,
+.chip, .seg, .seg button, .mini, .btn, .tree-card, .g-node circle, .fab {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease, stroke .35s ease;
+}
+html,body{height:100%;}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.6;
+  overscroll-behavior-y:none;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:96px;position:relative;}
+.app.multi-mode{padding-bottom:200px;}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 20px 10px;
+  background:var(--glass);
+  backdrop-filter:blur(20px) saturate(1.5);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);
+  border-bottom:1px solid transparent;
+}
+.topbar.scrolled{border-bottom-color:var(--line);}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:11px;
+  background:linear-gradient(145deg,var(--accent),var(--accent-ink));
+  color:#fff;display:grid;place-items:center;font-size:16px;font-weight:600;
+  box-shadow:0 4px 12px rgba(94,122,93,.28);
+}
+.brand-name{font-size:17px;font-weight:600;letter-spacing:.04em;}
+.brand-sub{font-size:11px;color:var(--ink-faint);letter-spacing:.08em;margin-top:-2px;}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface); color:var(--ink-soft); cursor:pointer;
+  display:grid;place-items:center;
+}
+.icon-btn:active{transform:scale(.94);}
+
+/* ---------- 页面 ---------- */
+.view{display:none;padding:14px 20px 20px;animation:fade .25s ease;}
+.view.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+.search{
+  width:100%;padding:11px 14px;border-radius:13px;border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); font-size:15px; outline:none;
+  font-family:inherit;
+}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.search::placeholder{color:var(--ink-faint);}
+.search-inline{
+  width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:14.5px;font-family:inherit;outline:none;
+}
+.search-inline:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+.toolbar{display:flex;gap:10px;align-items:center;margin:12px 0 14px;flex-wrap:wrap;}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:3px;flex:0 0 auto;}
+.seg button{
+  border:none;background:none;color:var(--ink-soft);font-size:13.5px;padding:6px 12px;
+  border-radius:9px;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.seg button.active{background:var(--surface);color:var(--accent-ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.07);}
+.select{
+  flex:1 1 120px;padding:8px 10px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink-soft);font-size:13.5px;font-family:inherit;outline:none;cursor:pointer;
+}
+.count-pill{
+  font-size:12px;color:var(--ink-faint);letter-spacing:.06em;margin-left:auto;
+}
+.import-trigger{
+  width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink-soft);cursor:pointer;flex:0 0 auto;
+  display:grid;place-items:center;
+}
+.import-trigger:active{transform:scale(.94);}
+.import-trigger.active{
+  background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent);
+}
+
+/* ---------- 账号卡片 ---------- */
+.account-list{display:flex;flex-direction:column;gap:10px;}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:13px 14px;box-shadow:var(--shadow);cursor:pointer;position:relative;
+  overflow:hidden;
+}
+.card:active{transform:scale(.995);}
+.card.multi{padding-left:46px;}
+.card .cb{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;border-radius:7px;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:13px;line-height:1;color:transparent;
+  transition:all .18s;pointer-events:none;
+}
+.card.checked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft), var(--shadow);}
+.card.checked .cb{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;}
+.card .accent-bar{
+  position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
+}
+.card.multi .accent-bar{left:40px;}
+.acc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.acc-title{display:flex;align-items:center;gap:8px;min-width:0;}
+.lv{
+  font-size:10.5px;padding:2px 7px;border-radius:6px;letter-spacing:.04em;
+  font-weight:600;white-space:nowrap;flex:0 0 auto;
+}
+.lv-short{padding:2px 5px;min-width:20px;text-align:center;letter-spacing:0;font-size:11px;}
+.lv-root{background:var(--root-soft);color:var(--root);}
+.lv-primary{background:var(--primary-soft);color:var(--primary);}
+.lv-secondary{background:var(--secondary-soft);color:var(--secondary);}
+.platform{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nickname{
+  font-size:11.5px;color:var(--ink-faint);font-weight:400;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:40%;
+}
+.acc-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+.tag{
+  font-size:10.5px;color:var(--ink-soft);background:var(--surface-2);
+  border:1px solid var(--line);padding:1px 7px;border-radius:20px;white-space:nowrap;
+}
+.acc-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);}
+.acc-account{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0;
+}
+.acc-pw{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;letter-spacing:.05em;
+  color:var(--ink-faint);flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mini{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);
+  width:28px;height:28px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+}
+.mini:active{transform:scale(.9);}
+.mini svg{width:14px;height:14px;}
+
+/* ---------- 分类视图 ---------- */
+.tree-group{margin-bottom:18px;}
+.tree-group-head{
+  display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  color:var(--ink-soft);letter-spacing:.06em;padding:6px 2px;cursor:pointer;user-select:none;
+}
+.tree-group-head .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+.tree-group-head .cnt{font-size:11px;color:var(--ink-faint);font-weight:400;}
+.tree-group-head .caret{margin-left:auto;font-size:11px;color:var(--ink-faint);transition:transform .2s;}
+.tree-group.collapsed .caret{transform:rotate(-90deg);}
+.tree-group.collapsed .tree-body{display:none;}
+.tree-body{display:flex;flex-direction:column;gap:2px;padding-left:4px;}
+.tree-node{position:relative;}
+.tree-node.has-line::before{
+  content:'';position:absolute;left:-14px;top:-2px;bottom:50%;width:10px;
+  border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);
+  border-bottom-left-radius:7px;
+}
+.tree-card{
+  display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+  border-radius:11px;padding:9px 12px;cursor:pointer;box-shadow:0 1px 2px rgba(42,51,44,.04);
+  position:relative;
+}
+.tree-card:active{background:var(--surface-2);}
+.tree-card.multi{padding-left:36px;}
+.tree-card .cb{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:12px;line-height:1;color:transparent;
+}
+.tree-card.checked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+.tree-card.checked .cb{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;}
+.tree-platform{font-size:14px;font-weight:600;white-space:nowrap;}
+.tree-account{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--ink-faint);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;
+}
+.tree-account::before{content:'·';margin-right:6px;}
+
+/* ---------- 平台视图 ---------- */
+.pf-group{margin-bottom:14px;}
+.pf-head{
+  display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;
+  color:var(--ink-soft);letter-spacing:.04em;padding:7px 2px;cursor:pointer;user-select:none;
+}
+.pf-head .pf-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
+.pf-head .pf-name{color:var(--ink);font-size:14px;}
+.pf-head .pf-cnt{
+  font-size:10.5px;color:var(--ink-faint);font-weight:400;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;padding:0 7px;line-height:1.6;
+}
+.pf-head .caret{margin-left:auto;font-size:11px;color:var(--ink-faint);transition:transform .2s;}
+.pf-group.collapsed .caret{transform:rotate(-90deg);}
+.pf-group.collapsed .pf-body{display:none;}
+.pf-body{display:flex;flex-direction:column;gap:6px;}
+.pf-item{
+  display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(42,51,44,.04);
+  position:relative;
+}
+.pf-item:active{background:var(--surface-2);}
+.pf-item.multi{padding-left:36px;}
+.pf-item .cb{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:12px;line-height:1;color:transparent;
+}
+.pf-item.checked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+.pf-item.checked .cb{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;}
+.pf-acc{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink);
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pf-pw{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--ink-faint);
+  flex:0 0 auto;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ---------- 标签视图 ---------- */
+.tag-group{margin-bottom:14px;}
+.tag-head{
+  display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;
+  color:var(--ink-soft);letter-spacing:.04em;padding:7px 2px;cursor:pointer;user-select:none;
+}
+.tag-head .tag-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
+.tag-head .tag-name{color:var(--ink);font-size:14px;}
+.tag-head .tag-cnt{
+  font-size:10.5px;color:var(--ink-faint);font-weight:400;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;padding:0 7px;line-height:1.6;
+}
+.tag-head .caret{margin-left:auto;font-size:11px;color:var(--ink-faint);transition:transform .2s;}
+.tag-group.collapsed .caret{transform:rotate(-90deg);}
+.tag-group.collapsed .tag-body{display:none;}
+.tag-body{display:flex;flex-direction:column;gap:6px;}
+.tag-item{
+  display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(42,51,44,.04);
+  position:relative;
+}
+.tag-item:active{background:var(--surface-2);}
+.tag-item.multi{padding-left:36px;}
+.tag-item .cb{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:12px;line-height:1;color:transparent;
+}
+.tag-item.checked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+.tag-item.checked .cb{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;}
+.tag-acc{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink);
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tag-pw{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--ink-faint);
+  flex:0 0 auto;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ---------- 空态 ---------- */
+.empty{
+  text-align:center;padding:56px 20px;color:var(--ink-faint);font-size:14px;
+}
+.empty b{display:block;font-size:15px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+
+/* ---------- 总览图 ---------- */
+.graph-wrap{
+  position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  background:var(--surface); box-shadow:var(--shadow);
+}
+#graphSvg{display:block;width:100%;height:auto;touch-action:none;cursor:grab;color:var(--ink);}
+#graphSvg:active{cursor:grabbing;}
+.g-link{stroke:var(--line);stroke-width:1.6;fill:none;transition:stroke .2s,opacity .2s;}
+.g-link.hl{stroke:var(--accent);stroke-width:2.6;}
+.g-link.dim{opacity:.15;}
+.g-node{cursor:pointer;}
+.g-node circle{
+  fill:var(--surface-2);stroke:var(--line);stroke-width:2;transition:all .2s;
+}
+.g-node.lv-root circle{fill:var(--root-soft);stroke:var(--root);}
+.g-node.lv-primary circle{fill:var(--primary-soft);stroke:var(--primary);}
+.g-node.lv-secondary circle{fill:var(--secondary-soft);stroke:var(--secondary);}
+.g-node text{
+  font-size:11px;fill:var(--ink);pointer-events:none;font-family:inherit;
+}
+.g-node .g-label{font-size:10.5px;fill:var(--ink-soft);}
+.g-node.hl circle{stroke-width:3.5;filter:drop-shadow(0 0 6px rgba(142,168,141,.6));}
+.g-node.dim{opacity:.25;}
+.graph-tip{
+  position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ink-faint);
+  background:var(--glass);padding:3px 9px;border-radius:20px;backdrop-filter:blur(8px);
+}
+.graph-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;}
+
+/* ---------- 发现 ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:15px;
+  padding:14px 12px;text-align:center;box-shadow:var(--shadow);
+}
+.stat .n{font-size:24px;font-weight:600;letter-spacing:.02em;line-height:1.2;}
+.stat .l{font-size:11.5px;color:var(--ink-faint);margin-top:3px;letter-spacing:.05em;}
+.stat.bad .n{color:var(--danger);}
+.stat.warn .n{color:var(--warn);}
+.stat.ok .n{color:var(--good);}
+
+.section-title{
+  font-size:14px;font-weight:600;color:var(--ink-soft);letter-spacing:.05em;
+  margin:22px 0 10px;display:flex;align-items:center;gap:8px;
+}
+.section-title::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--accent);}
+
+.dup-group{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;margin-bottom:9px;
+}
+.dup-pw{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--danger);
+  margin-bottom:8px;display:flex;align-items:center;gap:8px;word-break:break-all;
+}
+.dup-pw .pwtxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dup-items{display:flex;flex-wrap:wrap;gap:6px;}
+.dup-item{
+  font-size:12px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;padding:3px 9px;color:var(--ink-soft);cursor:pointer;
+}
+.weak-row{
+  display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);
+  border-radius:13px;padding:10px 14px;margin-bottom:8px;cursor:pointer;
+}
+.weak-row .nm{font-size:14px;font-weight:600;flex:0 0 auto;}
+.weak-row .ac{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--ink-faint);
+  flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.weak-row .sc{font-size:12px;font-weight:600;color:var(--danger);}
+
+.export-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:16px;box-shadow:var(--shadow);
+}
+.btn{
+  border:none;border-radius:12px;padding:11px 18px;font-size:14px;font-family:inherit;
+  cursor:pointer;font-weight:600;letter-spacing:.02em;
+}
+.btn.primary{background:var(--accent-ink);color:#fff;}
+.btn.ghost{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--line);font-weight:400;}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb, var(--danger) 40%, var(--line));font-weight:400;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.5;pointer-events:none;}
+.export-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;}
+.export-row .select{flex:1 1 150px;}
+.export-hint{font-size:11.5px;color:var(--ink-faint);margin-top:10px;line-height:1.7;}
+
+.notice{
+  border-left:3px solid var(--warn);background:var(--root-soft);
+  padding:11px 14px;border-radius:0 12px 12px 0;font-size:12.5px;
+  color:var(--ink-soft);margin-top:18px;line-height:1.7;
+}
+
+/* ---------- 新增账号悬浮按钮 ---------- */
+.fab{
+  position:fixed;
+  right:max(18px, calc(50vw - 380px + 18px));
+  bottom:calc(84px + env(safe-area-inset-bottom));
+  z-index:75;
+  width:54px;height:54px;border-radius:18px;
+  border:none;background:var(--accent-ink);color:#fff;
+  font-size:26px;line-height:1;display:grid;place-items:center;
+  box-shadow:0 8px 24px rgba(94,122,93,.35);
+  cursor:pointer;
+  transition:transform .15s, background-color .35s;
+}
+.fab:active{transform:scale(.92);}
+.fab.hide{display:none;}
+[data-theme="dark"] .fab{background:var(--accent);color:#16201A;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+
+/* ---------- 多选操作条 ---------- */
+.multi-bar{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(78px + env(safe-area-inset-bottom));
+  width:calc(100% - 24px); max-width:736px;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:16px; box-shadow:0 8px 28px rgba(42,51,44,.16);
+  padding:8px; display:none; align-items:center; gap:6px; flex-wrap:wrap;
+  z-index:76;
+}
+.multi-bar.show{display:flex;}
+.mb-btn{
+  border:1px solid var(--line); background:var(--surface-2); color:var(--ink-soft);
+  border-radius:10px; padding:7px 10px; font-size:12.5px; font-family:inherit;
+  cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:4px;
+}
+.mb-btn svg{width:13px;height:13px;}
+.mb-btn:active{transform:scale(.96);}
+.mb-btn.primary{background:var(--accent-ink);color:#fff;border-color:var(--accent-ink);font-weight:600;}
+.mb-btn.danger{color:var(--danger);}
+.mb-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);}
+.mb-count{
+  font-size:12px;color:var(--ink-faint);margin:0 2px;white-space:nowrap;
+  flex:1 1 auto;text-align:center;min-width:60px;
+}
+
+/* ---------- 底部导航 ---------- */
+.tabbar{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:760px;z-index:70;
+  display:flex;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  background:var(--glass);
+  backdrop-filter:blur(22px) saturate(1.6);
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  border-top:1px solid var(--line);
+}
+.tab{
+  flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0;color:var(--ink-faint);font-size:11px;font-family:inherit;cursor:pointer;
+  border-radius:12px;letter-spacing:.04em;
+}
+.tab svg{width:21px;height:21px;stroke-width:1.8;}
+.tab.active{color:var(--accent-ink);}
+.tab.active svg{stroke-width:2.1;}
+.tab:active{background:var(--surface-2);}
+
+/* ---------- 浮层 ---------- */
+.sheet{
+  position:fixed;inset:0;z-index:100;background:var(--bg);
+  display:flex;flex-direction:column;
+  transform:translateY(100%);opacity:0;pointer-events:none;
+  transition:transform .3s cubic-bezier(.32,.72,0,1), opacity .25s;
+}
+.sheet.open{transform:none;opacity:1;pointer-events:auto;}
+.sheet-head{
+  display:flex;align-items:center;gap:12px;padding:12px 18px;
+  background:var(--glass);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:2;
+}
+.sheet-title{flex:1;font-size:16px;font-weight:600;text-align:center;}
+.sheet-body{flex:1;overflow-y:auto;padding:18px;max-width:760px;margin:0 auto;width:100%;padding-bottom:60px;}
+.link-btn{
+  border:none;background:none;color:var(--accent-ink);font-size:14px;
+  font-family:inherit;cursor:pointer;padding:6px 4px;font-weight:600;
+}
+.link-btn.muted{color:var(--ink-soft);font-weight:400;}
+
+/* ---------- 详情 ---------- */
+.detail-hero{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:18px;margin-bottom:16px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.detail-hero .hero-bar{position:absolute;left:0;top:0;bottom:0;width:4px;}
+.detail-hero h2{font-size:22px;letter-spacing:.02em;margin:6px 0 4px;}
+.detail-hero .sub{font-size:12.5px;color:var(--ink-faint);}
+.detail-hero .nick{
+  font-size:13px;color:var(--accent-ink);margin-top:2px;
+}
+.field{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:13px 15px;margin-bottom:11px;box-shadow:0 1px 2px rgba(42,51,44,.04);
+}
+.field > label{
+  display:block;font-size:11.5px;color:var(--ink-faint);letter-spacing:.08em;
+  margin-bottom:7px;font-weight:600;
+}
+.val-row{display:flex;align-items:center;gap:8px;}
+.val{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:14px;flex:1;
+  word-break:break-all;min-width:0;line-height:1.5;
+}
+.val.plain{font-family:inherit;font-size:14px;color:var(--ink-soft);}
+.val.secret{letter-spacing:.08em;}
+.strength{margin-top:11px;}
+.sb{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;display:flex;gap:3px;}
+.sb i{flex:1;border-radius:4px;background:var(--line);transition:background .3s;}
+.sb i.on-w{background:var(--danger);} .sb i.on-m{background:var(--warn);} .sb i.on-s{background:var(--good);}
+.stext{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-faint);margin-top:6px;}
+.stips{font-size:12px;color:var(--ink-soft);margin-top:7px;line-height:1.7;}
+.suggest{
+  margin-top:11px;padding-top:11px;border-top:1px dashed var(--line);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.suggest .lbl{font-size:11.5px;color:var(--ink-faint);}
+.suggest code{
+  font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;
+  background:var(--accent-soft);color:var(--accent-ink);padding:3px 9px;border-radius:7px;
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+}
+.history{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.history li{display:flex;align-items:center;gap:9px;font-size:13px;}
+.history .hp{
+  font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--ink-soft);flex:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+}
+.history .ht{font-size:11px;color:var(--ink-faint);flex:0 0 auto;}
+.related{display:flex;flex-wrap:wrap;gap:7px;}
+.rel-chip{
+  font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:20px;padding:4px 12px;color:var(--ink-soft);cursor:pointer;
+}
+.rel-chip:hover{background:var(--accent-soft);}
+.cf-detail{display:flex;flex-direction:column;gap:7px;}
+.cf-detail-row{display:flex;align-items:center;gap:8px;}
+.cf-detail-k{
+  font-size:11.5px;color:var(--ink-faint);min-width:60px;flex:0 0 auto;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%;
+}
+.cf-detail-v{font-size:13.5px;color:var(--ink);flex:1;word-break:break-all;min-width:0;}
+.danger-zone{
+  margin-top:24px;display:flex;gap:10px;
+}
+.danger-zone .btn{flex:1;}
+
+/* ---------- 表单 ---------- */
+.f-grid{display:flex;flex-direction:column;gap:12px;}
+.f-item label{display:block;font-size:11.5px;color:var(--ink-faint);letter-spacing:.08em;margin-bottom:6px;font-weight:600;}
+.f-item input,.f-item select,.f-item textarea{
+  width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:14.5px;font-family:inherit;outline:none;
+}
+.f-item textarea{resize:vertical;min-height:64px;line-height:1.6;}
+.f-item input:focus,.f-item select:focus,.f-item textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+}
+.f-row{display:flex;gap:10px;}
+.f-row .f-item{flex:1;}
+.smart-box{
+  background:var(--accent-soft);border:1px solid var(--accent);
+  border-radius:14px;padding:12px;margin-bottom:16px;
+}
+.smart-box .hint{font-size:11.5px;color:var(--accent-ink);margin-bottom:8px;letter-spacing:.03em;}
+.smart-box textarea{
+  width:100%;border-radius:10px;border:1px solid var(--accent);background:var(--surface);
+  color:var(--ink);padding:9px 11px;font-size:13.5px;font-family:inherit;
+  outline:none;resize:vertical;min-height:56px;
+}
+.smart-box .go{
+  margin-top:8px;width:100%;border:none;border-radius:10px;padding:9px;
+  background:var(--accent-ink);color:#fff;font-size:13.5px;font-family:inherit;
+  font-weight:600;cursor:pointer;
+}
+
+/* 自定义字段编辑 */
+.custom-block{margin-top:14px;}
+.custom-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.custom-head > span{font-size:11.5px;color:var(--ink-faint);letter-spacing:.08em;font-weight:600;}
+.add-field{
+  border:1px dashed var(--line);background:var(--surface-2);color:var(--accent-ink);
+  border-radius:9px;padding:4px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;
+}
+.add-field:active{transform:scale(.95);}
+.cf-row{display:flex;gap:6px;margin-bottom:7px;}
+.cf-row input{
+  flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:13.5px;font-family:inherit;
+  outline:none;min-width:0;
+}
+.cf-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.cf-key{flex:0 0 34% !important;}
+.cf-del{
+  width:34px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);
+  border-radius:10px;cursor:pointer;font-size:17px;flex:0 0 auto;font-family:inherit;
+}
+.cf-del:active{transform:scale(.92);}
+
+/* ---------- 选择器 ---------- */
+.move-tip{font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;line-height:1.7;}
+.move-list{display:flex;flex-direction:column;gap:7px;max-height:50vh;overflow-y:auto;}
+.move-item{
+  display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+  cursor:pointer;font-size:14px;
+}
+.move-item:active{background:var(--surface-2);}
+.move-item.none{
+  color:var(--ink-soft);border-style:dashed;justify-content:center;font-size:13.5px;
+}
+.move-name{
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.picker-results{
+  max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;
+  margin-top:6px;background:var(--surface);
+}
+.picker-item{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line);}
+.picker-item:last-child{border-bottom:none;}
+.picker-item:hover{background:var(--surface-2);}
+
+/* ---------- 批量导入 ---------- */
+.imp-area textarea{
+  width:100%;min-height:130px;padding:11px 13px;border-radius:12px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font-size:12.5px;font-family:"SF Mono",Menlo,Consolas,monospace;
+  outline:none;resize:vertical;line-height:1.7;
+}
+.imp-area textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.imp-area textarea::placeholder{color:var(--ink-faint);font-family:inherit;font-size:13px;}
+.imp-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.imp-file{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;
+  border:1px dashed var(--line);background:var(--surface-2);color:var(--ink-soft);
+  font-size:13px;cursor:pointer;font-family:inherit;
+}
+.imp-file:hover{border-color:var(--accent);color:var(--accent-ink);}
+.imp-file input{display:none;}
+.imp-file.eye-btn{border-style:solid;}
+.imp-file.eye-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);}
+.imp-file svg{width:14px;height:14px;}
+.imp-map{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px;}
+.imp-map-item{
+  display:flex;align-items:center;gap:5px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:12px;
+}
+.imp-map-item > span{color:var(--ink-faint);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.imp-map-item select{
+  border:none;background:none;color:var(--accent-ink);font-size:12px;font-family:inherit;
+  outline:none;cursor:pointer;padding:2px;font-weight:600;
+}
+.imp-stat{
+  font-size:12.5px;color:var(--ink-soft);margin:12px 0 8px;
+  padding:9px 12px;background:var(--accent-soft);border-radius:10px;
+}
+.imp-preview{
+  max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface);
+}
+.imp-preview table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.imp-preview th{
+  position:sticky;top:0;background:var(--surface-2);color:var(--ink-soft);
+  font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);
+  white-space:nowrap;font-size:11.5px;
+}
+.imp-preview td{
+  padding:7px 10px;border-bottom:1px solid var(--line);
+  max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.imp-preview td.pw{
+  font-family:"SF Mono",Menlo,Consolas,monospace;color:var(--ink);
+  max-width:180px;
+}
+.imp-empty{
+  text-align:center;padding:32px 12px;color:var(--ink-faint);font-size:13px;
+  border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);
+}
+.imp-label{font-size:12px;color:var(--ink-faint);margin:10px 0 6px;letter-spacing:.04em;}
+.imp-pw-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:14px;margin-top:10px;
+}
+.imp-pw-box input{
+  width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-size:14.5px;font-family:inherit;outline:none;
+}
+.imp-pw-box input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.imp-pw-box .go{
+  margin-top:10px;width:100%;border:none;border-radius:11px;padding:11px;
+  background:var(--accent-ink);color:#fff;font-size:14px;font-family:inherit;
+  font-weight:600;cursor:pointer;
+}
+.imp-msg{font-size:12.5px;margin-top:9px;min-height:18px;}
+.imp-msg.err{color:var(--danger);}
+.imp-msg.ok{color:var(--good);}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:110px;transform:translate(-50%,14px);
+  background:var(--ink);color:var(--bg);font-size:13.5px;padding:9px 20px;
+  border-radius:22px;z-index:200;opacity:0;pointer-events:none;
+  transition:opacity .22s, transform .22s;white-space:nowrap;max-width:86vw;
+}
+#toast.show{opacity:.95;transform:translate(-50%,0);}
+</style>
+</head>
+<body data-visualization-style="knowledge-technology">
+<div class="app">
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-mark">栗</div>
+      <div>
+        <div class="brand-name">小栗子</div>
+        <div class="brand-sub" id="brandSub">本地密码管理</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="切换主题"></button>
+  </header>
+
+  <!-- 账号页 -->
+  <section class="view active" id="view-accounts">
+    <input class="search" id="searchInput" placeholder="搜索平台、昵称、账号、标签、备注…" autocomplete="off">
+    <div class="toolbar">
+      <div class="seg" id="viewSeg">
+        <button data-view="list" class="active">列表</button>
+        <button data-view="tree">分类</button>
+        <button data-view="platform">平台</button>
+        <button data-view="tag">标签</button>
+      </div>
+      <select class="select" id="sortSel">
+        <option value="created">按添加时间</option>
+        <option value="name">按账号名称</option>
+        <option value="freq">按使用频率</option>
+        <option value="recent">按最近使用</option>
+      </select>
+      <span class="count-pill" id="countPill"></span>
+      <button class="import-trigger" id="eyeAllBtn" title="一键显示/隐藏全部密码">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1.6 12S5.2 5.6 12 5.6 22.4 12 22.4 12 18.8 18.4 12 18.4 1.6 12 1.6 12Z"/>
+          <circle cx="12" cy="12" r="3.1"/>
+        </svg>
+      </button>
+      <button class="import-trigger" id="multiBtn" title="多选">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/>
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/>
+          <path d="m14.5 17 2 2 3.5-3.5"/>
+        </svg>
+      </button>
+      <button class="import-trigger" id="importBtn" title="批量导入 / 恢复备份">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/>
+        </svg>
+      </button>
+    </div>
+    <div class="account-list" id="listView"></div>
+    <div id="treeView" style="display:none"></div>
+    <div id="platformView" style="display:none"></div>
+    <div id="tagView" style="display:none"></div>
+  </section>
+
+  <!-- 总览页 -->
+  <section class="view" id="view-graph">
+    <div class="graph-wrap">
+      <svg id="graphSvg" viewBox="0 0 800 620" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="graph-tools">
+        <button class="icon-btn" id="gReset" title="重置视图" style="width:32px;height:32px;border-radius:10px;">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+          </svg>
+        </button>
+      </div>
+      <div class="graph-tip">拖动平移 · 滚轮缩放 · 点击节点高亮关联</div>
+    </div>
+  </section>
+
+  <!-- 发现页 -->
+  <section class="view" id="view-discover">
+    <div class="stats" id="stats"></div>
+    <div class="section-title">重复密码检测</div>
+    <div id="dupBox"></div>
+    <div class="section-title">密码强度检测</div>
+    <div id="weakBox"></div>
+    <div class="section-title">密码导出</div>
+    <div class="export-box">
+      <div class="export-row">
+        <select class="select" id="exportFormat" aria-label="导出格式">
+          <option value="txt">TXT 文本</option>
+          <option value="md">Markdown 表格</option>
+          <option value="csv">CSV 表格（Excel 可打开）</option>
+        </select>
+      </div>
+      <div class="export-row" style="margin-top:10px;">
+        <button class="btn primary" id="exportAll">一键导出全部账号</button>
+      </div>
+      <div class="export-row" style="margin-top:10px;">
+        <select class="select" id="exportOne"></select>
+        <button class="btn ghost" id="exportOneBtn">导出所选</button>
+      </div>
+      <div class="export-hint">
+        格式说明：TXT 为分组文本，适合阅读备份；Markdown 生成标准表格，可直接贴进文档；CSV 为带 BOM 的 UTF-8 表格，双击即可用 Excel / WPS 打开。
+      </div>
+    </div>
+
+    <div class="section-title">加密备份（跨浏览器恢复）</div>
+    <div class="export-box">
+      <div class="export-hint">
+        生成 .xlbak 加密文件，内含全部账号数据的完整 JSON（等价于浏览器 localStorage 中的 xiaolizi.vault.v1）。在其他浏览器打开本页面，通过上方「批量导入 / 恢复备份」按钮即可解密导入。
+      </div>
+      <div class="export-row" style="margin-top:10px;">
+        <button class="btn primary" id="exportEncrypted">导出加密备份</button>
+      </div>
+      <div class="export-hint" id="subtleHint" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="section-title">数据清理</div>
+    <div class="export-box">
+      <div class="export-hint">
+        清空当前浏览器 localStorage 中的全部账号（包括首次进入时自动生成的示例账号），操作不可恢复，建议先导出备份。
+      </div>
+      <div class="export-row" style="margin-top:10px;">
+        <button class="btn danger" id="clearAllBtn">清空全部账号</button>
+      </div>
+    </div>
+
+    <div class="notice">
+      数据保存在此浏览器本地（localStorage），未做加密。请勿在公用设备上使用。导出的文件包含明文密码，请妥善保管，用完后及时删除。
+    </div>
+  </section>
+
+  <!-- 新增账号悬浮按钮 -->
+  <button class="fab" id="fabAdd" aria-label="新增账号">＋</button>
+
+  <!-- 多选操作条 -->
+  <div class="multi-bar" id="multiBar">
+    <button class="mb-btn" id="mbEye" title="显示全部密码">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.6 12S5.2 5.6 12 5.6 22.4 12 22.4 12 18.8 18.4 12 18.4 1.6 12 1.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
+    </button>
+    <button class="mb-btn" id="mbSelAll">全选</button>
+    <button class="mb-btn" id="mbClear">清空</button>
+    <span class="mb-count" id="mbCount">已选 0 项</span>
+    <button class="mb-btn" id="mbLevel">改类型</button>
+    <button class="mb-btn" id="mbTag">改标签</button>
+    <button class="mb-btn primary" id="mbMove">移动到父账号</button>
+    <button class="mb-btn danger" id="mbDetach">移出父账号</button>
+    <button class="mb-btn danger" id="mbDelete">删除</button>
+    <button class="mb-btn" id="mbExit">退出</button>
+  </div>
+
+  <!-- 底部导航 -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="accounts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h5"/></svg>
+      <span>账号</span>
+    </button>
+    <button class="tab" data-tab="graph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M10.4 7.2 6.4 15.6M13.6 7.2l4 8.4M7.6 18h8.8"/></svg>
+      <span>总览</span>
+    </button>
+    <button class="tab" data-tab="discover">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3 4 7v6c0 4.4 3.4 7.4 8 8 4.6-.6 8-3.6 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>发现</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 详情浮层 -->
+<div class="sheet" id="detailSheet">
+  <div class="sheet-head">
+    <button class="icon-btn" id="detailBack" aria-label="返回">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="sheet-title">密码详情</div>
+    <button class="icon-btn" id="detailEdit" aria-label="编辑">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="detailBody"></div>
+</div>
+
+<!-- 编辑浮层 -->
+<div class="sheet" id="editSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="editCancel">取消</button>
+    <div class="sheet-title" id="editTitle">新增账号</div>
+    <button class="link-btn" id="editSave">保存</button>
+  </div>
+  <div class="sheet-body" id="editBody"></div>
+</div>
+
+<!-- 批量导入浮层 -->
+<div class="sheet" id="importSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="importCancel">取消</button>
+    <div class="sheet-title">批量导入 / 恢复备份</div>
+    <button class="link-btn" id="importConfirm">导入</button>
+  </div>
+  <div class="sheet-body" id="importBody"></div>
+</div>
+
+<!-- 移动到父账号浮层 -->
+<div class="sheet" id="moveSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="moveCancel">取消</button>
+    <div class="sheet-title">移动到父账号</div>
+    <span style="width:44px;"></span>
+  </div>
+  <div class="sheet-body" id="moveBody"></div>
+</div>
+
+<!-- 批量改类型浮层 -->
+<div class="sheet" id="levelSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="levelCancel">取消</button>
+    <div class="sheet-title">设置账号类型</div>
+    <span style="width:44px;"></span>
+  </div>
+  <div class="sheet-body" id="levelBody"></div>
+</div>
+
+<!-- 批量改标签浮层 -->
+<div class="sheet" id="tagSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="tagCancel">取消</button>
+    <div class="sheet-title">设置标签</div>
+    <button class="link-btn" id="tagConfirm">应用</button>
+  </div>
+  <div class="sheet-body" id="tagBody"></div>
+</div>
+
+<!-- 加密备份浮层 -->
+<div class="sheet" id="encSheet">
+  <div class="sheet-head">
+    <button class="link-btn muted" id="encCancel">取消</button>
+    <div class="sheet-title">导出加密备份</div>
+    <button class="link-btn" id="encConfirm">导出</button>
+  </div>
+  <div class="sheet-body">
+    <div class="move-tip">
+      将全部账号导出为 .xlbak 加密文件（AES-GCM-256）。在其他浏览器打开本页面，通过「批量导入 / 恢复备份」按钮输入密码即可恢复。
+    </div>
+    <div class="f-item">
+      <label>备份密码</label>
+      <input type="password" id="encPw1" placeholder="留空使用默认密码 xiaolizi">
+    </div>
+    <div class="f-item" style="margin-top:12px;">
+      <label>确认密码</label>
+      <input type="password" id="encPw2" placeholder="再次输入以确认">
+    </div>
+    <div class="move-tip" style="margin-top:14px;font-size:11.5px;color:var(--ink-faint)">
+      密码用于 AES-GCM 加密，忘记密码将无法恢复。建议设置至少 8 位、包含字母与数字的密码，并妥善保存文件。
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   小栗子 · 本地密码管理
+   ========================================================= */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const LEVELS = { root:'根账号', primary:'一级账号', secondary:'二级账号' };
+const SHORT_LEVELS = { root:'根', primary:'一', secondary:'二' };
+const KEY = 'xiaolizi.vault.v1';
+const DEFAULT_BACKUP_PW = 'xiaolizi';
+const HAS_SUBTLE = !!(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.encrypt === 'function');
+
+const PALETTE = [
+  { bg:'#E5ECE3', fg:'#5E7A5D' },
+  { bg:'#E3ECF1', fg:'#5B7A8C' },
+  { bg:'#F4E9DD', fg:'#B0713F' },
+  { bg:'#EDE5F0', fg:'#8E6FA8' },
+  { bg:'#F4ECE0', fg:'#B89143' },
+  { bg:'#E8EDE0', fg:'#7E8E56' },
+  { bg:'#F0E4E4', fg:'#A86F6F' },
+  { bg:'#E0EDE6', fg:'#4F8B6F' },
+  { bg:'#ECEAE0', fg:'#8A7E4F' },
+  { bg:'#E6E6F0', fg:'#6F6FA0' }
+];
+function paletteFor(name){
+  let h = 0;
+  const s = String(name || '');
+  for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function tagStyle(name){
+  const p = paletteFor(name);
+  return `background:color-mix(in srgb, ${p.fg} 16%, var(--surface));color:${p.fg};border-color:color-mix(in srgb, ${p.fg} 32%, var(--line));`;
+}
+
+let accounts = [];
+let meta = { theme:'light', view:'list', sort:'created' };
+let currentDetailId = null;
+let editingId = null;
+let suggestedPw = '';
+let mbAllShow = false;
+let impShowPw = false;
+const collapsed = new Set();
+const collapsedPlatforms = new Set();
+const collapsedTags = new Set();
+
+let multiMode = false;
+const selectedIds = new Set();
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({ accounts, meta })); }
+  catch(e){ toast('保存失败：存储空间不足'); }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      accounts = Array.isArray(d.accounts) ? d.accounts : [];
+      meta = Object.assign(meta, d.meta || {});
+    }else{
+      accounts = seed();
+      save();
+    }
+  }catch(e){ accounts = seed(); }
+  if(!['list','tree','platform','tag'].includes(meta.view)) meta.view = 'list';
+  accounts.forEach(a => {
+    if(typeof a.nickname !== 'string') a.nickname = '';
+    if(!Array.isArray(a.customFields)) a.customFields = [];
+  });
+}
+
+function seed(){
+  const now = Date.now(), D = 86400000;
+  const mk = (o) => Object.assign({
+    id: uid(), level:'primary', platform:'', nickname:'', account:'', password:'', url:'',
+    note:'', api:'', tags:[], parentId:null, createdAt: now, lastUsedAt: 0,
+    useCount: 0, history: [], customFields: []
+  }, o);
+  const r1 = mk({ level:'root', platform:'手机号', nickname:'主力号', account:'138 0013 8000', password:'Lizi#Home2026',
+    url:'', note:'主力手机号，用于接收验证码', tags:['个人'], createdAt: now - 12*D });
+  const p1 = mk({ level:'primary', platform:'微信', nickname:'栗子', account:'lizi_wx_0921', password:'wx_2026_Lz#8',
+    url:'https://weixin.qq.com', note:'', tags:['社交'], parentId:r1.id, createdAt: now - 11*D, useCount:24, lastUsedAt: now - 2*D,
+    customFields:[{key:'微信号', value:'lizi_wx_0921'}] });
+  const p2 = mk({ level:'primary', platform:'QQ', nickname:'小号', account:'100234567', password:'123456',
+    url:'https://qq.com', note:'老账号，密码待改', tags:['社交'], parentId:r1.id, createdAt: now - 10*D, useCount:9, lastUsedAt: now - 9*D });
+  const p3 = mk({ level:'primary', platform:'GitHub', nickname:'开发号', account:'lizi-dev', password:'Gh!Lz2026Str0ng',
+    url:'https://github.com', note:'开启了两步验证', tags:['工作'], parentId:r1.id, createdAt: now - 9*D, useCount:41, lastUsedAt: now - D });
+  const s1 = mk({ level:'secondary', platform:'知乎', nickname:'', account:'lizi_wx_0921', password:'wx_2026_Lz#8',
+    url:'https://zhihu.com', note:'微信授权登录', tags:['个人'], parentId:p1.id, createdAt: now - 8*D, useCount:6, lastUsedAt: now - 5*D });
+  const s2 = mk({ level:'secondary', platform:'掘金', nickname:'', account:'lizi-dev', password:'Gh!Lz2026Str0ng',
+    url:'https://juejin.cn', note:'GitHub 授权登录', tags:['工作'], parentId:p3.id, createdAt: now - 7*D, useCount:3, lastUsedAt: now - 6*D });
+  const s3 = mk({ level:'secondary', platform:'OpenAI', nickname:'API 主号', account:'lizi@mail.com', password:'sk-proj-Lz8f2Kq9Xm',
+    url:'https://platform.openai.com', note:'', api:'sk-proj-Lz8f2Kq9XmN4pR7tY1wZ', tags:['工作','API'], parentId:p3.id, createdAt: now - 5*D, useCount:15, lastUsedAt: now - 3*D });
+  const p4 = mk({ level:'primary', platform:'支付宝', nickname:'日常', account:'lizi@mail.com', password:'Alipay@2026',
+    url:'https://alipay.com', note:'', tags:['金融'], createdAt: now - 4*D, useCount:33, lastUsedAt: now - D });
+  const p5 = mk({ level:'primary', platform:'邮箱', nickname:'主邮箱', account:'lizi@mail.com', password:'Mail@Lz2026',
+    url:'https://mail.example.com', note:'主邮箱', tags:['个人'], createdAt: now - 3*D, useCount:18, lastUsedAt: now - 2*D });
+  return [r1, p1, p2, p3, s1, s2, s3, p4, p5];
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ICON = {
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.6 12S5.2 5.6 12 5.6 22.4 12 22.4 12 18.8 18.4 12 18.4 1.6 12 1.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.9 9.9 0 0 1 12 6c6.8 0 10.4 6 10.4 6a17 17 0 0 1-3.4 3.9M6.5 7.6A17.4 17.4 0 0 0 1.6 12S5.2 18 12 18a10 10 0 0 0 4.2-.9"/><path d="M9.9 10a3 3 0 0 0 4.2 4.2"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2.4"/><path d="M5.5 15V5.6A2.1 2.1 0 0 1 7.6 3.5H16"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.7 8.7 0 1 0 10.8 10.8Z"/></svg>'
+};
+
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1700);
+}
+
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+    }else{
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    }
+    toast('已复制到剪贴板');
+  }catch(e){ toast('复制失败，请手动选择'); }
+}
+
+function strengthOf(pw){
+  pw = pw || '';
+  if(!pw) return { score:0, level:'none', label:'未设置', tips:['还没有设置密码'] };
+  let score = 0;
+  score += Math.min(pw.length * 3, 36);
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(r => r.test(pw)).length;
+  score += classes * 12;
+  score += Math.min(new Set(pw).size, 12);
+  if(/^(\d+|[a-zA-Z]+)$/.test(pw)) score -= 25;
+  if(/^(123456|password|qwerty|abc123|111111|admin|000000)/i.test(pw)) score -= 40;
+  score = Math.max(0, Math.min(100, score));
+
+  const tips = [];
+  if(pw.length < 12) tips.push('长度偏短，建议 12 位以上');
+  if(!/[a-z]/.test(pw)) tips.push('缺少小写字母');
+  if(!/[A-Z]/.test(pw)) tips.push('缺少大写字母');
+  if(!/\d/.test(pw)) tips.push('缺少数字');
+  if(!/[^A-Za-z0-9]/.test(pw)) tips.push('缺少符号');
+  if(new Set(pw).size < pw.length * 0.6) tips.push('重复字符较多');
+  if(!tips.length) tips.push('结构良好，注意不要与其他平台复用');
+
+  const level = score >= 70 ? 'strong' : score >= 40 ? 'mid' : 'weak';
+  const label = level === 'strong' ? '强' : level === 'mid' ? '中' : '弱';
+  return { score, level, label, tips };
+}
+
+function genPassword(len = 16){
+  const sets = ['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%^&*-_=+'];
+  const all = sets.join('');
+  const out = sets.map(s => s[Math.floor(Math.random() * s.length)]);
+  while(out.length < len) out.push(all[Math.floor(Math.random() * all.length)]);
+  for(let i = out.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out.join('');
+}
+
+function cfRowHTML(k, v){
+  return `<div class="cf-row">
+    <input class="cf-key" placeholder="字段名" value="${esc(k || '')}" list="cfKeyList">
+    <input class="cf-val" placeholder="值" value="${esc(v || '')}">
+    <button class="cf-del" type="button" aria-label="删除">×</button>
+  </div>`;
+}
+function cfText(a){
+  return (a.customFields || []).map(f => (f.key || '') + ': ' + (f.value || '')).join('; ');
+}
+function allCustomKeys(){
+  const s = new Set();
+  accounts.forEach(a => (a.customFields || []).forEach(f => { if(f.key) s.add(f.key); }));
+  return [...s];
+}
+
+function previewText(a){
+  const acc = a.account || '';
+  const pw = a.password || '';
+  if(acc || pw) return { account: acc, password: pw };
+  const cfs = a.customFields || [];
+  if(cfs.length){
+    const text = cfs.map(f => (f.key || '') + ': ' + (f.value || '')).join(' · ');
+    return { account: text, password: '' };
+  }
+  return { account: '—', password: '' };
+}
+
+/* ---------- 加密备份 ---------- */
+function bufToB64(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const chunk = 0x8000;
+  for(let i = 0; i < bytes.length; i += chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function b64ToBuf(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+async function deriveKey(password, salt, iterations){
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    'raw', enc.encode(password), { name:'PBKDF2' }, false, ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations, hash:'SHA-256' },
+    baseKey,
+    { name:'AES-GCM', length:256 },
+    false,
+    ['encrypt','decrypt']
+  );
+}
+async function encryptBackup(plainText, password){
+  if(!HAS_SUBTLE) throw new Error('当前环境不支持加密');
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iterations = 120000;
+  const key = await deriveKey(password, salt, iterations);
+  const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, enc.encode(plainText));
+  return {
+    format: 'xiaolizi-encrypted-backup',
+    version: 1,
+    alg: 'AES-GCM-256',
+    kdf: 'PBKDF2-SHA256',
+    iterations,
+    salt: bufToB64(salt),
+    iv: bufToB64(iv),
+    data: bufToB64(cipher),
+    createdAt: Date.now()
+  };
+}
+async function decryptBackup(obj, password){
+  if(!HAS_SUBTLE) throw new Error('当前环境不支持解密');
+  const salt = new Uint8Array(b64ToBuf(obj.salt));
+  const iv = new Uint8Array(b64ToBuf(obj.iv));
+  const iterations = obj.iterations || 120000;
+  const key = await deriveKey(password, salt, iterations);
+  const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, b64ToBuf(obj.data));
+  return new TextDecoder().decode(plain);
+}
+function tryParseEncrypted(text){
+  try{
+    const t = String(text || '').trim();
+    if(!t.startsWith('{')) return null;
+    const obj = JSON.parse(t);
+    if(obj && obj.format === 'xiaolizi-encrypted-backup' && obj.data && obj.salt && obj.iv) return obj;
+  }catch(e){}
+  return null;
+}
+
+/* =========================================================
+   多选
+   ========================================================= */
+function enterMulti(){
+  multiMode = true;
+  selectedIds.clear();
+  $('.app').classList.add('multi-mode');
+  $('#multiBar').classList.add('show');
+  $('#fabAdd').classList.add('hide');
+  $('#multiBtn').classList.add('active');
+  $('#mbEye').classList.toggle('active', mbAllShow);
+  renderAccounts();
+  updateMultiCount();
+}
+function exitMulti(){
+  multiMode = false;
+  selectedIds.clear();
+  $('.app').classList.remove('multi-mode');
+  $('#multiBar').classList.remove('show');
+  $('#fabAdd').classList.remove('hide');
+  $('#multiBtn').classList.remove('active');
+  $('#mbEye').classList.toggle('active', mbAllShow);
+  renderAccounts();
+}
+function updateMultiCount(){
+  const n = selectedIds.size;
+  $('#mbCount').textContent = n ? ('已选 ' + n + ' 项') : '点击条目进行选择';
+  ['#mbMove','#mbDetach','#mbLevel','#mbTag','#mbDelete'].forEach(sel => {
+    const el = $(sel);
+    el.disabled = !n;
+    el.style.opacity = n ? '1' : '.5';
+    el.style.pointerEvents = n ? 'auto' : 'none';
+  });
+}
+
+function toggleSelect(id){
+  if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+}
+
+function isInCycle(ids, targetId){
+  if(!targetId) return false;
+  if(ids.includes(targetId)) return true;
+  let cur = accounts.find(x => x.id === targetId);
+  let guard = 0;
+  while(cur && cur.parentId && guard++ < 100){
+    if(ids.includes(cur.parentId)) return true;
+    cur = accounts.find(x => x.id === cur.parentId);
+  }
+  return false;
+}
+
+/* 一键显示/隐藏全部密码 */
+function toggleAllPasswords(){
+  mbAllShow = !mbAllShow;
+  $('#eyeAllBtn').classList.toggle('active', mbAllShow);
+  $('#mbEye').classList.toggle('active', mbAllShow);
+  renderAccounts();
+}
+
+/* ---------- 移动到父账号 ---------- */
+function openMovePicker(){
+  if(!selectedIds.size){ toast('还没有选中账号'); return; }
+  const ids = [...selectedIds];
+
+  const blocked = new Set(ids);
+  let changed = true, guard = 0;
+  while(changed && guard++ < 60){
+    changed = false;
+    accounts.forEach(a => {
+      if(a.parentId && blocked.has(a.parentId) && !blocked.has(a.id)){
+        blocked.add(a.id);
+        changed = true;
+      }
+    });
+  }
+
+  const candidates = sortList(accounts.filter(a => !blocked.has(a.id)));
+
+  $('#moveBody').innerHTML = `
+    <div class="move-tip">已选 ${ids.length} 个账号。选择要挂载到的父账号，或移到顶层：</div>
+    <input id="moveSearch" class="search-inline" placeholder="搜索父账号…" autocomplete="off">
+    <div class="move-list" id="moveList" style="margin-top:10px;">
+      <div class="move-item none" data-id="">无（移出父账号，变为顶层）</div>
+      ${candidates.map(a => `
+        <div class="move-item" data-id="${a.id}" data-q="${esc((a.platform||'') + ' ' + (a.nickname||'') + ' ' + (a.account||''))}">
+          <span class="lv lv-short lv-${a.level}">${SHORT_LEVELS[a.level] || '—'}</span>
+          <span class="move-name">${esc(a.platform || '未命名')}${a.nickname ? ' · ' + esc(a.nickname) : ''} · ${esc(a.account || '')}</span>
+        </div>`).join('')}
+    </div>
+  `;
+  $('#moveSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  $('#moveSearch').addEventListener('input', () => {
+    const q = $('#moveSearch').value.trim().toLowerCase();
+    document.querySelectorAll('#moveList .move-item').forEach(item => {
+      if(!item.dataset.id){ item.style.display = q ? 'none' : ''; return; }
+      const text = (item.dataset.q || '').toLowerCase();
+      item.style.display = (!q || text.includes(q)) ? '' : 'none';
+    });
+  });
+}
+function closeMoveSheet(){
+  $('#moveSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function applyMove(targetId){
+  const ids = [...selectedIds];
+  if(!ids.length){ toast('还没有选中账号'); closeMoveSheet(); return; }
+  if(isInCycle(ids, targetId)){
+    toast('目标账号与选中账号存在层级冲突');
+    return;
+  }
+  let n = 0;
+  ids.forEach(id => {
+    const a = accounts.find(x => x.id === id);
+    if(!a) return;
+    if(a.parentId === targetId) return;
+    a.parentId = targetId;
+    n++;
+  });
+  accounts.forEach(x => { if(x.parentId === x.id) x.parentId = null; });
+  save();
+  closeMoveSheet();
+  renderAccounts();
+  renderDiscover();
+  const t = targetId ? accounts.find(x => x.id === targetId) : null;
+  if(!n){ toast('这些账号已经在目标层级'); return; }
+  toast(t
+    ? `已将 ${n} 个账号移到「${t.platform || '未命名'}」下`
+    : `已将 ${n} 个账号移出父账号`);
+}
+
+/* ---------- 批量改类型 ---------- */
+function openLevelPicker(){
+  if(!selectedIds.size){ toast('还没有选中账号'); return; }
+  const ids = [...selectedIds];
+  const counts = { root:0, primary:0, secondary:0 };
+  ids.forEach(id => {
+    const a = accounts.find(x => x.id === id);
+    if(a && counts[a.level] != null) counts[a.level]++;
+  });
+  $('#levelBody').innerHTML = `
+    <div class="move-tip">
+      已选 ${ids.length} 个账号（根 ${counts.root} · 一级 ${counts.primary} · 二级 ${counts.secondary}）。
+      选择要设置成的账号类型：
+    </div>
+    <div class="move-list">
+      <div class="move-item" data-level="root">
+        <span class="lv lv-short lv-root">根</span>
+        <span class="move-name">根账号</span>
+      </div>
+      <div class="move-item" data-level="primary">
+        <span class="lv lv-short lv-primary">一</span>
+        <span class="move-name">一级账号</span>
+      </div>
+      <div class="move-item" data-level="secondary">
+        <span class="lv lv-short lv-secondary">二</span>
+        <span class="move-name">二级账号</span>
+      </div>
+    </div>
+    <div class="move-tip" style="margin-top:12px;font-size:11.5px;color:var(--ink-faint)">
+      设为「根账号」时会自动清空这些账号的父账号；其它类型只改类型，父账号保持不变，可再用「移动到父账号」调整。
+    </div>
+  `;
+  $('#levelSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLevelSheet(){
+  $('#levelSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function applyLevel(level){
+  const ids = [...selectedIds];
+  if(!ids.length){ closeLevelSheet(); return; }
+  if(!LEVELS[level]) return;
+  let n = 0;
+  ids.forEach(id => {
+    const a = accounts.find(x => x.id === id);
+    if(!a) return;
+    const willChange = a.level !== level || (level === 'root' && a.parentId);
+    if(!willChange) return;
+    a.level = level;
+    if(level === 'root') a.parentId = null;
+    n++;
+  });
+  accounts.forEach(x => { if(x.parentId === x.id) x.parentId = null; });
+  save();
+  closeLevelSheet();
+  renderAccounts();
+  renderDiscover();
+  toast(n ? `已将 ${n} 个账号设为「${LEVELS[level]}」` : '类型没有变化');
+}
+
+/* ---------- 批量改标签 ---------- */
+function openTagPicker(){
+  if(!selectedIds.size){ toast('还没有选中账号'); return; }
+  const ids = [...selectedIds];
+  const all = new Set();
+  accounts.forEach(a => (a.tags || []).forEach(t => { if(t) all.add(t); }));
+  const chips = [...all].map(t => {
+    const st = tagStyle(t);
+    return `<span class="rel-chip tag-chip" data-tag="${esc(t)}" style="${st}">${esc(t)}</span>`;
+  }).join('');
+  $('#tagBody').innerHTML = `
+    <div class="move-tip">已选 ${ids.length} 个账号。输入标签（用逗号分隔），点击下方已有标签可快速添加：</div>
+    <input id="tagInput" class="search-inline" placeholder="工作, 个人" autocomplete="off">
+    <div class="move-tip" style="margin-top:10px;font-size:11.5px;color:var(--ink-faint)">点击已有标签快速填入：</div>
+    <div class="related" style="margin-top:6px;">${chips || '<span style="color:var(--ink-faint);font-size:12px">暂无已有标签</span>'}</div>
+    <div class="move-tip" style="margin-top:12px;font-size:11.5px;color:var(--ink-faint)">
+      将用输入框中的标签替换选中账号的全部标签；留空则清空标签。
+    </div>
+  `;
+  $('#tagSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  const input = $('#tagInput');
+  input.focus();
+  $('#tagBody').addEventListener('click', e => {
+    const chip = e.target.closest('.tag-chip');
+    if(!chip) return;
+    const t = chip.dataset.tag || '';
+    const cur = input.value.trim();
+    if(!cur) input.value = t;
+    else if(!cur.split(/[,，\s]+/).includes(t)) input.value = cur + ', ' + t;
+    input.focus();
+  });
+}
+function closeTagSheet(){
+  $('#tagSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function applyTags(){
+  const ids = [...selectedIds];
+  if(!ids.length){ closeTagSheet(); return; }
+  const input = $('#tagInput');
+  const tags = (input ? input.value : '').split(/[,，\s]+/).map(t => t.trim()).filter(Boolean);
+  let n = 0;
+  ids.forEach(id => {
+    const a = accounts.find(x => x.id === id);
+    if(!a) return;
+    a.tags = tags.slice();
+    n++;
+  });
+  save();
+  closeTagSheet();
+  renderAccounts();
+  renderDiscover();
+  toast(n ? (tags.length ? `已为 ${n} 个账号设置标签` : `已清空 ${n} 个账号的标签`) : '没有变化');
+}
+
+/* ---------- 批量删除 ---------- */
+function bulkDelete(){
+  const ids = [...selectedIds];
+  if(!ids.length){ toast('还没有选中账号'); return; }
+  if(!confirm(`确定删除选中的 ${ids.length} 个账号？删除后不可恢复。`)) return;
+  const del = new Set(ids);
+  accounts = accounts.filter(a => !del.has(a.id));
+  const remain = new Set(accounts.map(a => a.id));
+  accounts.forEach(x => { if(x.parentId && !remain.has(x.parentId)) x.parentId = null; });
+  selectedIds.clear();
+  save();
+  renderAccounts();
+  renderDiscover();
+  toast(`已删除 ${ids.length} 个账号`);
+}
+
+/* =========================================================
+   渲染 · 账号页
+   ========================================================= */
+function getFiltered(){
+  const q = ($('#searchInput').value || '').trim().toLowerCase();
+  if(!q) return accounts.slice();
+  return accounts.filter(a =>
+    [a.platform, a.nickname, a.account, a.url, a.note, a.api,
+     (a.tags || []).join(' '),
+     (a.customFields || []).map(f => f.key + ' ' + f.value).join(' ')]
+      .join(' ').toLowerCase().includes(q)
+  );
+}
+
+function sortList(list){
+  const s = meta.sort;
+  return list.slice().sort((a, b) => {
+    if(s === 'name') return String(a.platform || a.account || '').localeCompare(String(b.platform || b.account || ''), 'zh-CN');
+    if(s === 'freq') return (b.useCount || 0) - (a.useCount || 0);
+    if(s === 'recent') return (b.lastUsedAt || 0) - (a.lastUsedAt || 0);
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+}
+
+function cardHTML(a){
+  const p = previewText(a);
+  const maskLen = Math.min(12, Math.max(6, (p.password || '').length || 6));
+  const checked = multiMode && selectedIds.has(a.id);
+  const pal = paletteFor(a.platform);
+  const showPw = mbAllShow && a.password;
+  return `
+  <article class="card acc-card ${multiMode ? 'multi' : ''} ${checked ? 'checked' : ''}" data-id="${a.id}">
+    <span class="accent-bar" style="background:${pal.fg};opacity:.55;"></span>
+    ${multiMode ? `<span class="cb">${checked ? '✓' : ''}</span>` : ''}
+    <div class="acc-head">
+      <div class="acc-title">
+        <span class="lv lv-${a.level}">${LEVELS[a.level] || '账号'}</span>
+        <span class="platform">${esc(a.platform || '未命名平台')}</span>
+        ${a.nickname ? `<span class="nickname">${esc(a.nickname)}</span>` : ''}
+      </div>
+      <div class="acc-tags">${(a.tags || []).map(t => `<span class="tag" style="${tagStyle(t)}">${esc(t)}</span>`).join('')}</div>
+    </div>
+    <div class="acc-row">
+      <span class="acc-account">${esc(p.account || '—')}</span>
+      <span class="acc-pw" data-pw="${showPw ? '1' : '0'}">${showPw ? esc(a.password) : (p.password ? '•'.repeat(maskLen) : '—')}</span>
+      <button class="mini" data-act="toggle" title="显示密码">${ICON.eye}</button>
+      <button class="mini" data-act="copy" title="复制密码">${ICON.copy}</button>
+    </div>
+  </article>`;
+}
+
+function emptyHTML(){
+  return `<div class="empty"><b>还没有账号</b>点击右下角「＋」新建一个吧。</div>`;
+}
+
+function renderAccounts(){
+  const list = sortList(getFiltered());
+  $('#countPill').textContent = list.length + ' 个账号';
+  $('#listView').innerHTML = list.length ? list.map(cardHTML).join('') : emptyHTML();
+
+  const groups = ['root','primary','secondary'];
+  let treeHtml = '';
+  groups.forEach(lv => {
+    const rows = buildGroup(list, lv);
+    if(!rows.length) return;
+    const isCollapsed = collapsed.has(lv);
+    treeHtml += `
+      <div class="tree-group ${isCollapsed ? 'collapsed' : ''}" data-group="${lv}">
+        <div class="tree-group-head">
+          <span class="dot"></span>${LEVELS[lv]}<span class="cnt">${rows.length}</span>
+          <span class="caret">▾</span>
+        </div>
+        <div class="tree-body">
+          ${rows.map(r => treeNodeHTML(r.node, r.depth)).join('')}
+        </div>
+      </div>`;
+  });
+  $('#treeView').innerHTML = treeHtml || emptyHTML();
+
+  renderPlatformView(list);
+  renderTagView(list);
+
+  const sel = $('#exportOne');
+  if(sel){
+    sel.innerHTML = '<option value="">选择单个账号…</option>' +
+      sortList(accounts).map(a => `<option value="${a.id}">${esc(a.platform || '未命名')}${a.nickname ? '（' + esc(a.nickname) + '）' : ''} · ${esc(a.account || '')}</option>`).join('');
+  }
+
+  if(multiMode) updateMultiCount();
+}
+
+function renderPlatformView(list){
+  const box = $('#platformView');
+  if(!list.length){ box.innerHTML = emptyHTML(); return; }
+
+  const map = new Map();
+  list.forEach(a => {
+    const key = String(a.platform || '').trim() || '未命名平台';
+    if(!map.has(key)) map.set(key, []);
+    map.get(key).push(a);
+  });
+  const groups = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'));
+
+  box.innerHTML = groups.map(([name, items]) => {
+    const isCollapsed = collapsedPlatforms.has(name);
+    const pal = paletteFor(name);
+    return `
+      <div class="pf-group ${isCollapsed ? 'collapsed' : ''}" data-pg="${esc(name)}">
+        <div class="pf-head">
+          <span class="pf-dot" style="background:${pal.fg};"></span>
+          <span class="pf-name">${esc(name)}</span>
+          <span class="pf-cnt">${items.length}</span>
+          <span class="caret">▾</span>
+        </div>
+        <div class="pf-body">
+          ${items.map(pfItemHTML).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function pfItemHTML(a){
+  const p = previewText(a);
+  const maskLen = Math.min(10, Math.max(6, (p.password || '').length || 6));
+  const showPw = mbAllShow && a.password;
+  const checked = multiMode && selectedIds.has(a.id);
+  return `
+    <div class="pf-item ${multiMode ? 'multi' : ''} ${checked ? 'checked' : ''}" data-id="${a.id}">
+      ${multiMode ? `<span class="cb">${checked ? '✓' : ''}</span>` : ''}
+      <span class="lv lv-short lv-${a.level}">${SHORT_LEVELS[a.level] || '—'}</span>
+      <span class="pf-acc">${esc(p.account || '—')}${a.nickname ? ' · ' + esc(a.nickname) : ''}</span>
+      <span class="pf-pw" data-pw="${showPw ? '1' : '0'}">${showPw ? esc(a.password) : (p.password ? '•'.repeat(maskLen) : '—')}</span>
+      <button class="mini" data-act="toggle" title="显示密码">${ICON.eye}</button>
+      <button class="mini" data-act="copy" title="复制密码">${ICON.copy}</button>
+    </div>`;
+}
+
+function renderTagView(list){
+  const box = $('#tagView');
+  if(!list.length){ box.innerHTML = emptyHTML(); return; }
+
+  const map = new Map();
+  list.forEach(a => {
+    const tags = (a.tags || []).filter(Boolean);
+    if(!tags.length){
+      if(!map.has('其他')) map.set('其他', []);
+      map.get('其他').push(a);
+    }else{
+      tags.forEach(t => {
+        if(!map.has(t)) map.set(t, []);
+        map.get(t).push(a);
+      });
+    }
+  });
+  const groups = [...map.entries()].sort((a, b) => {
+    if(a[0] === '其他') return 1;
+    if(b[0] === '其他') return -1;
+    return b[1].length - a[1].length;
+  });
+
+  box.innerHTML = groups.map(([name, items]) => {
+    const isCollapsed = collapsedTags.has(name);
+    const pal = name === '其他' ? { fg:'#8A948B' } : paletteFor(name);
+    return `
+      <div class="tag-group ${isCollapsed ? 'collapsed' : ''}" data-tg="${esc(name)}">
+        <div class="tag-head">
+          <span class="tag-dot" style="background:${pal.fg};"></span>
+          <span class="tag-name">${esc(name)}</span>
+          <span class="tag-cnt">${items.length}</span>
+          <span class="caret">▾</span>
+        </div>
+        <div class="tag-body">
+          ${items.map(tagItemHTML).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function tagItemHTML(a){
+  const p = previewText(a);
+  const maskLen = Math.min(10, Math.max(6, (p.password || '').length || 6));
+  const showPw = mbAllShow && a.password;
+  const checked = multiMode && selectedIds.has(a.id);
+  return `
+    <div class="tag-item ${multiMode ? 'multi' : ''} ${checked ? 'checked' : ''}" data-id="${a.id}">
+      ${multiMode ? `<span class="cb">${checked ? '✓' : ''}</span>` : ''}
+      <span class="lv lv-short lv-${a.level}">${SHORT_LEVELS[a.level] || '—'}</span>
+      <span class="tag-acc">${esc(a.platform || '未命名')} · ${esc(p.account || '—')}</span>
+      <span class="tag-pw" data-pw="${showPw ? '1' : '0'}">${showPw ? esc(a.password) : (p.password ? '•'.repeat(maskLen) : '—')}</span>
+      <button class="mini" data-act="toggle" title="显示密码">${ICON.eye}</button>
+      <button class="mini" data-act="copy" title="复制密码">${ICON.copy}</button>
+    </div>`;
+}
+
+function buildGroup(list, level){
+  const items = list.filter(a => a.level === level);
+  if(!items.length) return [];
+  const ids = new Set(items.map(a => a.id));
+  const children = {};
+  items.forEach(a => {
+    if(a.parentId && ids.has(a.parentId)) (children[a.parentId] = children[a.parentId] || []).push(a);
+  });
+  const roots = items.filter(a => !a.parentId || !ids.has(a.parentId));
+  const out = [];
+  const walk = (node, depth) => {
+    out.push({ node, depth });
+    (children[node.id] || []).forEach(c => walk(c, depth + 1));
+  };
+  roots.forEach(r => walk(r, 0));
+  return out;
+}
+
+function treeNodeHTML(a, depth){
+  const p = previewText(a);
+  const checked = multiMode && selectedIds.has(a.id);
+  return `
+    <div class="tree-node ${depth > 0 ? 'has-line' : ''}" style="margin-left:${depth * 22}px;margin-bottom:4px;">
+      <div class="tree-card ${multiMode ? 'multi' : ''} ${checked ? 'checked' : ''}" data-id="${a.id}">
+        ${multiMode ? `<span class="cb">${checked ? '✓' : ''}</span>` : ''}
+        <span class="tree-platform">${esc(a.platform || '未命名')}</span>
+        <span class="tree-account">${esc(a.nickname || p.account || '—')}</span>
+      </div>
+    </div>`;
+}
+
+function applyViewVisibility(){
+  $('#listView').style.display = meta.view === 'list' ? 'flex' : 'none';
+  $('#treeView').style.display = meta.view === 'tree' ? 'block' : 'none';
+  $('#platformView').style.display = meta.view === 'platform' ? 'block' : 'none';
+  $('#tagView').style.display = meta.view === 'tag' ? 'block' : 'none';
+}
+
+/* =========================================================
+   渲染 · 发现页
+   ========================================================= */
+function findDuplicates(){
+  const map = new Map();
+  accounts.forEach(a => {
+    const pw = a.password || '';
+    if(!pw) return;
+    if(!map.has(pw)) map.set(pw, []);
+    map.get(pw).push(a);
+  });
+  return [...map.entries()]
+    .filter(([, arr]) => arr.length > 1)
+    .sort((a, b) => b[1].length - a[1].length);
+}
+
+function renderDiscover(){
+  const total = accounts.length;
+  const dups = findDuplicates();
+  const weak = accounts.filter(a => strengthOf(a.password).score < 40);
+
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="n">${total}</div><div class="l">账号总数</div></div>
+    <div class="stat ${weak.length ? 'bad' : 'ok'}"><div class="n">${weak.length}</div><div class="l">弱密码</div></div>
+    <div class="stat ${dups.length ? 'warn' : 'ok'}"><div class="n">${dups.length}</div><div class="l">重复组</div></div>
+  `;
+
+  $('#dupBox').innerHTML = dups.length ? dups.map(([pw, arr], idx) => `
+    <div class="dup-group">
+      <div class="dup-pw">
+        <span class="pwtxt" data-dup-pw="${idx}" data-pw="${esc(pw)}">${'•'.repeat(Math.min(16, Math.max(8, pw.length)))}</span>
+        <button class="mini dup-eye" data-idx="${idx}" data-pw="${esc(pw)}" title="显示密码">${ICON.eye}</button>
+        <button class="mini" data-copy="${esc(pw)}" title="复制">${ICON.copy}</button>
+      </div>
+      <div class="dup-items">
+        ${arr.map(a => `<span class="dup-item" data-open="${a.id}">${esc(a.platform || '未命名')}${a.nickname ? '（' + esc(a.nickname) + '）' : ''} · ${esc(a.account || '')}</span>`).join('')}
+      </div>
+    </div>`).join('')
+    : `<div class="export-box" style="color:var(--good);font-size:13.5px;">没有发现重复使用的密码，很好。</div>`;
+
+  $('#weakBox').innerHTML = weak.length ? weak.map(a => {
+    const s = strengthOf(a.password);
+    return `<div class="weak-row" data-open="${a.id}">
+      <span class="nm">${esc(a.platform || '未命名')}</span>
+      <span class="ac">${esc(a.nickname || a.account || '')}</span>
+      <span class="sc">${s.score} 分</span>
+    </div>`;
+  }).join('') : `<div class="export-box" style="color:var(--good);font-size:13.5px;">所有密码强度均在中级以上。</div>`;
+
+  const hint = $('#subtleHint');
+  if(hint){
+    hint.textContent = HAS_SUBTLE
+      ? '当前环境支持 AES-GCM-256 加密，可放心导出。'
+      : '当前环境不支持加密（需要 file:// 或 https 打开）。请更换浏览器后再试。';
+    hint.style.color = HAS_SUBTLE ? 'var(--ink-faint)' : 'var(--danger)';
+  }
+  const encBtn = $('#exportEncrypted');
+  if(encBtn){
+    encBtn.disabled = !HAS_SUBTLE;
+    encBtn.style.opacity = HAS_SUBTLE ? '1' : '.5';
+  }
+}
+
+/* =========================================================
+   详情
+   ========================================================= */
+function openDetail(id){
+  const a = accounts.find(x => x.id === id);
+  if(!a) return;
+  a.useCount = (a.useCount || 0) + 1;
+  a.lastUsedAt = Date.now();
+  save();
+  currentDetailId = id;
+  suggestedPw = genPassword(16);
+  renderDetail();
+  $('#detailSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  renderAccounts();
+}
+
+function renderDetail(){
+  const a = accounts.find(x => x.id === currentDetailId);
+  if(!a) return;
+  const s = strengthOf(a.password);
+  const parent = a.parentId ? accounts.find(x => x.id === a.parentId) : null;
+  const children = accounts.filter(x => x.parentId === a.id);
+  const history = a.history || [];
+  const cfs = a.customFields || [];
+  const pal = paletteFor(a.platform);
+
+  const showAccount = !!a.account;
+  const showPassword = !!a.password;
+  const showUrl = !!a.url;
+  const showApi = !!a.api;
+  const showNote = !!a.note;
+  const showCustom = cfs.length > 0;
+  const showHistory = history.length > 0;
+  const showRelated = !!(parent || children.length);
+
+  const segs = [1,2,3,4].map(i => {
+    const cls = i <= Math.ceil(s.score / 25) ? 'on-' + (s.level === 'strong' ? 's' : s.level === 'mid' ? 'm' : 'w') : '';
+    return `<i class="${cls}"></i>`;
+  }).join('');
+
+  $('#detailBody').innerHTML = `
+    <div class="detail-hero">
+      <span class="hero-bar" style="background:${pal.fg};"></span>
+      <span class="lv lv-${a.level}">${LEVELS[a.level] || '账号'}</span>
+      <h2>${esc(a.platform || '未命名平台')}</h2>
+      ${a.nickname ? `<div class="nick">${esc(a.nickname)}</div>` : ''}
+      <div class="sub">
+        ${(a.tags || []).map(t => `<span style="${tagStyle(t)};padding:1px 8px;border-radius:10px;font-size:11.5px;margin-right:3px;">${esc(t)}</span>`).join(' ') || '未分类'}
+        ${parent ? ` · 父账号：${esc(parent.platform)}` : ''}
+      </div>
+    </div>
+
+    ${showAccount ? `<div class="field">
+      <label>账号</label>
+      <div class="val-row">
+        <span class="val">${esc(a.account)}</span>
+        <button class="mini" data-copy="${esc(a.account)}">${ICON.copy}</button>
+      </div>
+    </div>` : ''}
+
+    ${showPassword ? `<div class="field">
+      <label>密码</label>
+      <div class="val-row">
+        <span class="val secret" id="detPw">${'•'.repeat(Math.min(20, Math.max(6, a.password.length)))}</span>
+        <button class="mini" id="detEye">${ICON.eye}</button>
+        <button class="mini" data-copy="${esc(a.password)}">${ICON.copy}</button>
+      </div>
+      <div class="strength">
+        <div class="sb">${segs}</div>
+        <div class="stext"><span>密码强度：${s.label}</span><span>${s.score} / 100</span></div>
+        <div class="stips">${s.tips.map(t => '· ' + t).join('<br>')}</div>
+        <div class="suggest">
+          <span class="lbl">推荐密码</span>
+          <code id="sugPw">${esc(suggestedPw)}</code>
+          <button class="mini" id="sugRefresh" title="换一个">↻</button>
+          <button class="mini" data-copy="${esc(suggestedPw)}">${ICON.copy}</button>
+        </div>
+      </div>
+    </div>` : ''}
+
+    ${showHistory ? `<div class="field">
+      <label>历史密码 · ${history.length} / 20</label>
+      <ul class="history">${history.map(h => `
+        <li>
+          <span class="hp">${esc(h.pw)}</span>
+          <span class="ht">${fmtDate(h.at)}</span>
+          <button class="mini" data-copy="${esc(h.pw)}">${ICON.copy}</button>
+        </li>`).join('')}</ul>
+    </div>` : ''}
+
+    ${showUrl ? `<div class="field">
+      <label>网址</label>
+      <div class="val-row"><a class="val plain" href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent-ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;">${esc(a.url)}</a></div>
+    </div>` : ''}
+
+    ${showApi ? `<div class="field">
+      <label>API 密钥</label>
+      <div class="val-row">
+        <span class="val secret" id="detApi">${'•'.repeat(Math.min(24, Math.max(8, a.api.length)))}</span>
+        <button class="mini" id="apiEye">${ICON.eye}</button>
+        <button class="mini" data-copy="${esc(a.api)}">${ICON.copy}</button>
+      </div>
+    </div>` : ''}
+
+    ${showCustom ? `<div class="field">
+      <label>自定义字段</label>
+      <div class="cf-detail">
+        ${cfs.map(f => `<div class="cf-detail-row">
+          <span class="cf-detail-k" title="${esc(f.key)}">${esc(f.key || '字段')}</span>
+          <span class="cf-detail-v">${esc(f.value || '')}</span>
+          <button class="mini" data-copy="${esc(f.value || '')}">${ICON.copy}</button>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${showNote ? `<div class="field">
+      <label>备注</label>
+      <div class="val plain">${esc(a.note)}</div>
+    </div>` : ''}
+
+    ${showRelated ? `<div class="field">
+      <label>关联账号</label>
+      <div class="related">
+        ${parent ? `<span class="rel-chip" data-open="${parent.id}">↑ ${esc(parent.platform)}</span>` : ''}
+        ${children.map(c => `<span class="rel-chip" data-open="${c.id}">↓ ${esc(c.platform)}</span>`).join('')}
+      </div>
+    </div>` : ''}
+
+    <div class="danger-zone">
+      <button class="btn ghost" id="detDelete" style="color:var(--danger)">删除此账号</button>
+      <button class="btn primary" id="detEditBtn">编辑</button>
+    </div>
+  `;
+
+  const pwEl = $('#detPw'), eye = $('#detEye');
+  if(eye){
+    eye.addEventListener('click', () => {
+      const shown = pwEl.dataset.shown === '1';
+      pwEl.dataset.shown = shown ? '0' : '1';
+      pwEl.textContent = shown
+        ? '•'.repeat(Math.min(20, Math.max(6, a.password.length)))
+        : a.password;
+      eye.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+    });
+  }
+  const apiEl = $('#detApi'), apiEye = $('#apiEye');
+  if(apiEye){
+    apiEye.addEventListener('click', () => {
+      const shown = apiEl.dataset.shown === '1';
+      apiEl.dataset.shown = shown ? '0' : '1';
+      apiEl.textContent = shown ? '•'.repeat(Math.min(24, Math.max(8, a.api.length))) : a.api;
+      apiEye.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+    });
+  }
+  const sugBtn = $('#sugRefresh');
+  if(sugBtn){
+    sugBtn.addEventListener('click', () => {
+      suggestedPw = genPassword(16);
+      $('#sugPw').textContent = suggestedPw;
+      const cp = document.querySelector('#sugPw + .mini[data-copy]');
+      if(cp) cp.dataset.copy = suggestedPw;
+    });
+  }
+  $('#detEditBtn').addEventListener('click', () => openEdit(currentDetailId));
+  $('#detDelete').addEventListener('click', () => {
+    if(confirm('确定删除「' + (a.platform || '该账号') + '」？删除后不可恢复。')){
+      accounts = accounts.filter(x => x.id !== a.id);
+      accounts.forEach(x => { if(x.parentId === a.id) x.parentId = null; });
+      selectedIds.delete(a.id);
+      save();
+      closeDetail();
+      renderAccounts();
+      renderDiscover();
+      toast('已删除');
+    }
+  });
+}
+
+function closeDetail(){
+  $('#detailSheet').classList.remove('open');
+  document.body.style.overflow = '';
+  currentDetailId = null;
+}
+
+/* =========================================================
+   编辑表单
+   ========================================================= */
+function openEdit(id){
+  editingId = id || null;
+  const a = id ? accounts.find(x => x.id === id) : null;
+  $('#editTitle').textContent = a ? '编辑账号' : '新增账号';
+
+  const parent = a && a.parentId ? accounts.find(x => x.id === a.parentId) : null;
+  const parentDisplay = parent ? [parent.platform, parent.nickname, parent.account].filter(Boolean).join(' · ') : '';
+
+  const cfs = (a && a.customFields) ? a.customFields : [];
+  const existingKeys = allCustomKeys();
+
+  $('#editBody').innerHTML = `
+    ${a ? '' : `
+    <div class="smart-box">
+      <div class="hint">智能粘贴：按「账号；密码；平台；API」顺序粘贴，自动识别填充</div>
+      <textarea id="smartInput" placeholder="例如：lizi@mail.com；Pass@2026；GitHub；sk-xxxx"></textarea>
+      <button class="go" id="smartBtn">识别并填充</button>
+    </div>`}
+
+    <div class="f-grid">
+      <div class="f-row">
+        <div class="f-item">
+          <label>平台</label>
+          <input id="fPlatform" value="${esc(a ? a.platform : '')}" placeholder="微信 / GitHub…">
+        </div>
+        <div class="f-item">
+          <label>账号类型</label>
+          <select id="fLevel">
+            <option value="root" ${a && a.level === 'root' ? 'selected' : ''}>根账号</option>
+            <option value="primary" ${!a || a.level === 'primary' ? 'selected' : ''}>一级账号</option>
+            <option value="secondary" ${a && a.level === 'secondary' ? 'selected' : ''}>二级账号</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="f-item">
+        <label>昵称（可选）</label>
+        <input id="fNickname" value="${esc(a ? (a.nickname || '') : '')}" placeholder="给这个账号起个短名，如「主力号」">
+      </div>
+
+      <div class="f-item">
+        <label>账号</label>
+        <input id="fAccount" value="${esc(a ? a.account : '')}" placeholder="手机号 / 邮箱 / 用户名">
+      </div>
+
+      <div class="f-item">
+        <label>密码</label>
+        <input id="fPassword" value="${esc(a ? a.password : '')}" placeholder="输入或粘贴密码">
+      </div>
+
+      <div class="f-item">
+        <label>网址</label>
+        <input id="fUrl" value="${esc(a ? a.url : '')}" placeholder="https://">
+      </div>
+
+      <div class="f-item">
+        <label>父账号（可留空，支持搜索）</label>
+        <input id="fParentSearch" class="search-inline" value="${esc(parentDisplay)}" placeholder="输入以搜索父账号…" autocomplete="off">
+        <input type="hidden" id="fParent" value="${a && a.parentId ? esc(a.parentId) : ''}">
+        <div id="fParentResults" class="picker-results" style="display:none"></div>
+      </div>
+
+      <div class="f-item">
+        <label>标签（用逗号分隔）</label>
+        <input id="fTags" value="${esc(a ? (a.tags || []).join(',') : '')}" placeholder="工作, 社交, 金融">
+      </div>
+
+      <div class="f-item">
+        <label>API 密钥（可留空）</label>
+        <input id="fApi" value="${esc(a ? a.api : '')}" placeholder="sk-…">
+      </div>
+
+      <div class="f-item">
+        <label>备注</label>
+        <textarea id="fNote" placeholder="补充说明">${esc(a ? a.note : '')}</textarea>
+      </div>
+    </div>
+
+    <div class="custom-block">
+      <div class="custom-head">
+        <span>自定义字段（可选，输入字段名时会有已有字段提示）</span>
+        <button class="add-field" type="button" id="addCustomField">＋ 添加字段</button>
+      </div>
+      <div id="customFields">${cfs.map(f => cfRowHTML(f.key, f.value)).join('')}</div>
+      <datalist id="cfKeyList">${existingKeys.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+    </div>
+  `;
+
+  if(!a){
+    $('#smartBtn').addEventListener('click', () => {
+      const raw = ($('#smartInput').value || '').trim();
+      if(!raw){ toast('先粘贴一段文本'); return; }
+      const parts = raw.split(/[；;\n\r]+/).map(s => s.trim()).filter(s => s !== '');
+      if(parts[0]) $('#fAccount').value = parts[0];
+      if(parts[1]) $('#fPassword').value = parts[1];
+      if(parts[2]) $('#fPlatform').value = parts[2];
+      if(parts[3]) $('#fApi').value = parts[3];
+      toast('已识别 ' + Math.min(parts.length, 4) + ' 项');
+    });
+  }
+
+  const pSearch = $('#fParentSearch');
+  const pHidden = $('#fParent');
+  const pResults = $('#fParentResults');
+  if(pSearch && pHidden && pResults){
+    const renderPResults = (q) => {
+      const query = String(q || '').trim().toLowerCase();
+      const list = accounts.filter(x => {
+        if(x.id === editingId) return false;
+        if(!query) return true;
+        return [x.platform, x.nickname, x.account].join(' ').toLowerCase().includes(query);
+      }).slice(0, 30);
+      let html = `<div class="picker-item" data-pid="">无（不使用父账号）</div>`;
+      html += list.map(x => `<div class="picker-item" data-pid="${x.id}">${esc(x.platform || '未命名')}${x.nickname ? ' · ' + esc(x.nickname) : ''} · ${esc(x.account || '')}</div>`).join('');
+      pResults.innerHTML = html;
+      pResults.style.display = '';
+    };
+    pSearch.addEventListener('input', () => {
+      pHidden.value = '';
+      renderPResults(pSearch.value);
+    });
+    pSearch.addEventListener('focus', () => { renderPResults(pSearch.value); });
+    pSearch.addEventListener('blur', () => {
+      setTimeout(() => { pResults.style.display = 'none'; }, 200);
+    });
+    pResults.addEventListener('click', e => {
+      const item = e.target.closest('.picker-item');
+      if(!item) return;
+      const id = item.dataset.pid || '';
+      pHidden.value = id;
+      if(id){
+        const p = accounts.find(x => x.id === id);
+        pSearch.value = p ? [p.platform, p.nickname, p.account].filter(Boolean).join(' · ') : '';
+      }else{
+        pSearch.value = '';
+      }
+      pResults.style.display = 'none';
+    });
+  }
+
+  $('#addCustomField').addEventListener('click', () => {
+    $('#customFields').insertAdjacentHTML('beforeend', cfRowHTML('', ''));
+    const rows = $('#customFields').querySelectorAll('.cf-row');
+    const last = rows[rows.length - 1];
+    if(last) last.querySelector('.cf-key').focus();
+  });
+  $('#customFields').addEventListener('click', e => {
+    const del = e.target.closest('.cf-del');
+    if(del) del.closest('.cf-row').remove();
+  });
+
+  $('#editSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function saveEdit(){
+  const isEdit = !!editingId;
+  const platform = $('#fPlatform').value.trim();
+  const nickname = $('#fNickname').value.trim();
+  const account  = $('#fAccount').value.trim();
+  const password = $('#fPassword').value;
+  const url      = $('#fUrl').value.trim();
+  const level    = $('#fLevel').value;
+  const parentId = $('#fParent').value || null;
+  const tags     = $('#fTags').value.split(/[,，\s]+/).map(t => t.trim()).filter(Boolean);
+  const api      = $('#fApi').value.trim();
+  const note     = $('#fNote').value.trim();
+  const customFields = [...document.querySelectorAll('#customFields .cf-row')]
+    .map(row => ({
+      key: row.querySelector('.cf-key').value.trim(),
+      value: row.querySelector('.cf-val').value.trim()
+    }))
+    .filter(f => f.key || f.value);
+
+  if(!platform && !account){ toast('至少填写平台或账号'); return; }
+
+  if(editingId){
+    const a = accounts.find(x => x.id === editingId);
+    if(!a) return;
+    if(a.password && a.password !== password){
+      a.history = [{ pw: a.password, at: Date.now() }, ...(a.history || [])].slice(0, 20);
+    }
+    Object.assign(a, { platform, nickname, account, password, url, level, parentId, tags, api, note, customFields });
+  }else{
+    accounts.push({
+      id: uid(), platform, nickname, account, password, url, level, parentId, tags, api, note,
+      customFields,
+      createdAt: Date.now(), lastUsedAt: 0, useCount: 0, history: []
+    });
+  }
+  accounts.forEach(x => { if(x.parentId === x.id) x.parentId = null; });
+
+  save();
+  closeEdit();
+  renderAccounts();
+  if(currentDetailId) renderDetail();
+  toast(isEdit ? '已保存' : '已添加');
+}
+
+function closeEdit(){
+  $('#editSheet').classList.remove('open');
+  document.body.style.overflow = '';
+  editingId = null;
+}
+
+/* =========================================================
+   总览图
+   ========================================================= */
+const graphState = { tx:0, ty:0, scale:1, selected:null };
+
+function forceLayout(nodes, links, W, H){
+  const n = nodes.length;
+  const pos = new Map();
+  nodes.forEach((node, i) => {
+    const ang = (i / Math.max(1, n)) * Math.PI * 2;
+    const r = n > 1 ? 160 : 0;
+    pos.set(node.id, {
+      x: Math.cos(ang) * r + (Math.random() - .5) * 16,
+      y: Math.sin(ang) * r + (Math.random() - .5) * 16,
+      vx: 0, vy: 0
+    });
+  });
+  const ideal = n > 8 ? 145 : 125;
+  const arr = [...pos.values()];
+
+  for(let it = 0; it < 280; it++){
+    for(let i = 0; i < n; i++){
+      for(let j = i + 1; j < n; j++){
+        const a = arr[i], b = arr[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy;
+        if(d2 < 1){ d2 = 1; dx = Math.random() - .5; dy = Math.random() - .5; }
+        const d = Math.sqrt(d2);
+        const rep = 6500 / d2;
+        const fx = dx / d * rep, fy = dy / d * rep;
+        a.vx -= fx; a.vy -= fy;
+        b.vx += fx; b.vy += fy;
+      }
+    }
+    links.forEach(l => {
+      const a = pos.get(l.source), b = pos.get(l.target);
+      if(!a || !b) return;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const k = (d - ideal) * 0.035;
+      const fx = dx / d * k, fy = dy / d * k;
+      a.vx += fx; a.vy += fy;
+      b.vx -= fx; b.vy -= fy;
+    });
+    arr.forEach(p => {
+      p.vx -= p.x * 0.005;
+      p.vy -= p.y * 0.005;
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= 0.85; p.vy *= 0.85;
+    });
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  pos.forEach(p => {
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  });
+  const padX = 100, padY = 100;
+  const sx = (W - padX * 2) / Math.max(1, maxX - minX);
+  const sy = (H - padY * 2) / Math.max(1, maxY - minY);
+  const sc = Math.min(sx, sy, 2.2);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  pos.forEach(p => {
+    p.x = W / 2 + (p.x - cx) * sc;
+    p.y = H / 2 + (p.y - cy) * sc;
+  });
+  return pos;
+}
+
+function renderGraph(){
+  const svgEl = $('#graphSvg');
+  const W = 800, H = 620;
+  graphState.selected = null;
+
+  if(!accounts.length){
+    svgEl.innerHTML = `<text x="400" y="310" text-anchor="middle" fill="currentColor" opacity=".45" font-size="15">还没有账号，先去「账号」页添加吧</text>`;
+    return;
+  }
+
+  const nodes = accounts.map(a => ({ ...a }));
+  const idSet = new Set(nodes.map(n => n.id));
+  const links = accounts
+    .filter(a => a.parentId && idSet.has(a.parentId))
+    .map(a => ({ source: a.parentId, target: a.id }));
+
+  const pos = forceLayout(nodes, links, W, H);
+
+  let body = '';
+  links.forEach(l => {
+    const a = pos.get(l.source), b = pos.get(l.target);
+    body += `<line class="g-link" data-s="${l.source}" data-t="${l.target}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
+  });
+  nodes.forEach(nd => {
+    const p = pos.get(nd.id);
+    const label = (nd.platform || '未命名').slice(0, 4);
+    body += `<g class="g-node lv-${nd.level}" data-id="${nd.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+      <circle r="27"/>
+      <text y="4" text-anchor="middle">${esc(label)}</text>
+      <text class="g-label" y="45" text-anchor="middle">${esc(nd.nickname || nd.account || '')}</text>
+    </g>`;
+  });
+
+  svgEl.innerHTML = `<g id="gv" transform="translate(${graphState.tx},${graphState.ty}) scale(${graphState.scale})">${body}</g>`;
+}
+
+function applyTransform(){
+  const gv = $('#gv');
+  if(gv) gv.setAttribute('transform', `translate(${graphState.tx},${graphState.ty}) scale(${graphState.scale})`);
+}
+
+function selectNode(id){
+  graphState.selected = graphState.selected === id ? null : id;
+  const sel = graphState.selected;
+  const svgEl = $('#graphSvg');
+  svgEl.querySelectorAll('.g-node').forEach(g => {
+    g.classList.remove('hl', 'dim');
+    if(sel){
+      g.classList.toggle('hl', g.dataset.id === sel);
+    }
+  });
+  svgEl.querySelectorAll('.g-link').forEach(l => {
+    l.classList.remove('hl', 'dim');
+    if(sel){
+      const on = l.dataset.s === sel || l.dataset.t === sel;
+      l.classList.toggle('hl', on);
+      l.classList.toggle('dim', !on);
+      if(on){
+        const other = l.dataset.s === sel ? l.dataset.t : l.dataset.s;
+        const g = svgEl.querySelector(`.g-node[data-id="${other}"]`);
+        if(g) g.classList.add('hl');
+      }
+    }
+  });
+}
+
+/* =========================================================
+   导出
+   ========================================================= */
+function download(filename, text, mime){
+  const blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function fmtDate(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const p = n => String(n).padStart(2, '0');
+  return sameYear
+    ? `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function parentNameOf(a){
+  if(!a.parentId) return '';
+  const p = accounts.find(x => x.id === a.parentId);
+  return p ? (p.platform || '未命名') : '';
+}
+
+function buildTXT(list){
+  const lines = ['小栗子 · 密码导出', '导出时间：' + new Date().toLocaleString('zh-CN'), '共 ' + list.length + ' 条', ''];
+  list.forEach(a => {
+    lines.push('【' + (a.platform || '未命名平台') + '】（' + (LEVELS[a.level] || '') + '）');
+    if(a.nickname) lines.push('昵称：' + a.nickname);
+    lines.push('账号：' + (a.account || ''));
+    lines.push('密码：' + (a.password || ''));
+    if(a.url) lines.push('网址：' + a.url);
+    if(a.api) lines.push('API：' + a.api);
+    if(a.tags && a.tags.length) lines.push('标签：' + a.tags.join(' / '));
+    const pn = parentNameOf(a);
+    if(pn) lines.push('父账号：' + pn);
+    const cft = cfText(a);
+    if(cft) lines.push('自定义：' + cft);
+    if(a.note) lines.push('备注：' + a.note);
+    lines.push('创建：' + fmtDate(a.createdAt) + ' · 使用 ' + (a.useCount || 0) + ' 次');
+    lines.push('--------------------------------');
+  });
+  return lines.join('\n');
+}
+
+function mdCell(v){
+  return String(v == null ? '' : v).replace(/\|/g, '\\|').replace(/\n/g, '<br>');
+}
+function mdCode(v){
+  return '`' + String(v == null ? '' : v).replace(/\|/g, '\\|').replace(/`/g, 'ˋ') + '`';
+}
+function buildMD(list){
+  const header = ['平台','昵称','账号类型','账号','密码','网址','父账号','标签','API 密钥','自定义字段','备注','创建时间','使用次数'];
+  const sep = header.map(() => '---');
+  const rows = list.map(a => [
+    mdCell(a.platform || ''),
+    mdCell(a.nickname || ''),
+    mdCell(LEVELS[a.level] || ''),
+    mdCell(a.account || ''),
+    a.password ? mdCode(a.password) : '',
+    a.url ? '<' + a.url + '>' : '',
+    mdCell(parentNameOf(a)),
+    mdCell((a.tags || []).join(' / ')),
+    a.api ? mdCode(a.api) : '',
+    mdCell(cfText(a)),
+    mdCell(a.note || ''),
+    mdCell(fmtDate(a.createdAt)),
+    String(a.useCount || 0)
+  ]);
+  return [
+    '# 小栗子 · 密码导出',
+    '',
+    '> 导出时间：' + new Date().toLocaleString('zh-CN') + ' · 共 ' + list.length + ' 条',
+    '>',
+    '> 注意：下表包含明文密码，请妥善保管。',
+    '',
+    '| ' + header.join(' | ') + ' |',
+    '| ' + sep.join(' | ') + ' |',
+    ...rows.map(r => '| ' + r.join(' | ') + ' |'),
+    ''
+  ].join('\n');
+}
+
+function csvCell(v){
+  const s = String(v == null ? '' : v);
+  if(/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function buildCSV(list){
+  const header = ['平台','昵称','账号类型','账号','密码','网址','父账号','标签','API 密钥','自定义字段','备注','创建时间','使用次数'];
+  const rows = list.map(a => [
+    a.platform || '',
+    a.nickname || '',
+    LEVELS[a.level] || '',
+    a.account || '',
+    a.password || '',
+    a.url || '',
+    parentNameOf(a),
+    (a.tags || []).join(' / '),
+    a.api || '',
+    cfText(a),
+    a.note || '',
+    fmtDate(a.createdAt),
+    a.useCount || 0
+  ]);
+  return '\uFEFF' + [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+
+function doExport(list, base){
+  if(!list.length){ toast('没有可导出的账号'); return; }
+  const fmt = $('#exportFormat').value;
+  const d = new Date();
+  const stamp = d.getFullYear()
+    + String(d.getMonth() + 1).padStart(2, '0')
+    + String(d.getDate()).padStart(2, '0');
+  if(fmt === 'csv'){
+    download(`${base}-${stamp}.csv`, buildCSV(list), 'text/csv');
+  }else if(fmt === 'md'){
+    download(`${base}-${stamp}.md`, buildMD(list), 'text/markdown');
+  }else{
+    download(`${base}-${stamp}.txt`, buildTXT(list), 'text/plain');
+  }
+  toast('已导出 ' + list.length + ' 条 · ' + fmt.toUpperCase());
+}
+
+/* ---------- 加密备份导出 ---------- */
+function openEncSheet(){
+  if(!HAS_SUBTLE){ toast('当前环境不支持加密，请用 file:// 或 https 打开'); return; }
+  if(!accounts.length){ toast('还没有账号可导出'); return; }
+  $('#encPw1').value = '';
+  $('#encPw2').value = '';
+  $('#encSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeEncSheet(){
+  $('#encSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+async function doEncryptedExport(){
+  let pw = $('#encPw1').value;
+  const pw2 = $('#encPw2').value;
+  if(pw !== pw2){ toast('两次输入的密码不一致'); return; }
+  if(!pw) pw = DEFAULT_BACKUP_PW;
+  if(pw.length < 4){ toast('密码太短，建议至少 8 位'); return; }
+  const btn = $('#encConfirm');
+  btn.disabled = true;
+  btn.textContent = '加密中…';
+  try{
+    const payload = JSON.stringify({ accounts, exportedAt: Date.now() });
+    const encObj = await encryptBackup(payload, pw);
+    encObj.count = accounts.length;
+    const d = new Date();
+    const stamp = d.getFullYear()
+      + String(d.getMonth() + 1).padStart(2, '0')
+      + String(d.getDate()).padStart(2, '0');
+    download(`小栗子-加密备份-${stamp}.xlbak`, JSON.stringify(encObj, null, 2), 'application/json');
+    closeEncSheet();
+    toast(`已导出加密备份 · ${accounts.length} 条`);
+  }catch(e){
+    toast('加密失败：' + (e.message || e));
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '导出';
+  }
+}
+
+/* =========================================================
+   批量导入 / 恢复备份
+   ========================================================= */
+let impState = {
+  raw: '',
+  filename: '',
+  mode: 'none',
+  records: [],
+  table: { rows: [], header: null, mapping: [] },
+  encryptedPayload: null,
+  decryptedAccounts: null
+};
+let impDebounce = null;
+
+const IMP_ROLES = [
+  ['platform','平台'],
+  ['nickname','昵称'],
+  ['level','账号类型'],
+  ['account','账号'],
+  ['password','密码'],
+  ['url','网址'],
+  ['parent','父账号'],
+  ['tags','标签'],
+  ['api','API 密钥'],
+  ['note','备注'],
+  ['ignore','忽略']
+];
+
+function mapHeaderCell(h){
+  h = String(h || '').trim().toLowerCase();
+  if(!h) return 'ignore';
+  if(/昵称|别名|nickname|nick/.test(h)) return 'nickname';
+  if(/平台|名称|站点|site|platform/.test(h)) return 'platform';
+  if(/账号类型|类型|级别|level/.test(h)) return 'level';
+  if(/父账号|上级|parent/.test(h)) return 'parent';
+  if(/api|密钥|token/.test(h)) return 'api';
+  if(/密码|口令|password|passwd/.test(h)) return 'password';
+  if(/账号|用户名|账户|邮箱|手机|account|user|login/.test(h)) return 'account';
+  if(/网址|链接|地址|url|link/.test(h)) return 'url';
+  if(/标签|分类|tags/.test(h)) return 'tags';
+  if(/备注|说明|描述|note|remark|desc/.test(h)) return 'note';
+  return 'ignore';
+}
+
+function mapLevelName(v){
+  v = String(v || '').trim().toLowerCase();
+  if(!v) return '';
+  if(/根|root/.test(v)) return 'root';
+  if(/一|主|primary/.test(v)) return 'primary';
+  if(/二|子|secondary/.test(v)) return 'secondary';
+  return '';
+}
+
+function scoreColumn(values){
+  const s = { platform:0, nickname:0, account:0, password:0, url:0, api:0, tags:0, note:0 };
+  const sample = values.filter(v => v && String(v).trim()).slice(0, 20);
+  if(!sample.length) return s;
+  for(const raw of sample){
+    const v = String(raw).trim();
+    if(/^https?:\/\/\S+$/i.test(v) || /^[\w.-]+\.(com|cn|net|org|io|app|dev|me|co)(\/|$)/i.test(v)) s.url += 3;
+    if(/@/.test(v) && /\./.test(v)) s.account += 2;
+    if(/^\d{6,}$/.test(v.replace(/[\s-]/g, ''))) s.account += 1;
+    if(/^(sk-|ghp_|xox[bp]-|AKIA|Bearer )/i.test(v)) s.api += 4;
+    if(v.length >= 8 && /[A-Za-z]/.test(v) && /[\d!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?~`]/.test(v)) s.password += 3;
+    if(/^[\u4e00-\u9fa5]{1,8}$/.test(v)) s.platform += 2;
+    if(/[,，、\/]/.test(v) && v.length < 30) s.tags += 1;
+    if(v.length > 20 && !/^https?:\/\//i.test(v) && !/^sk-/i.test(v)) s.note += 1;
+  }
+  return s;
+}
+
+function guessColumns(cols){
+  const candidates = [];
+  cols.forEach((vals, ci) => {
+    const scores = scoreColumn(vals);
+    Object.keys(scores).forEach(role => {
+      if(scores[role] > 0) candidates.push({ ci, role, score: scores[role] });
+    });
+  });
+  candidates.sort((a, b) => b.score - a.score);
+  const usedCi = new Set(), usedRole = new Set();
+  const map = new Array(cols.length).fill('ignore');
+  for(const c of candidates){
+    if(usedCi.has(c.ci) || usedRole.has(c.role)) continue;
+    usedCi.add(c.ci); usedRole.add(c.role);
+    map[c.ci] = c.role;
+  }
+  return map;
+}
+
+function detectDelimiter(lines){
+  const sample = lines.slice(0, 30);
+  const cands = [
+    { key:'tab',   re:/\t/ },
+    { key:';',     re:/;/ },
+    { key:'；',    re:/；/ },
+    { key:',',     re:/,/ },
+    { key:'，',    re:/，/ },
+    { key:'|',     re:/\|/ },
+    { key:'｜',    re:/｜/ },
+    { key:'/',     re:/\// },
+    { key:'space', re:/\s+/ }
+  ];
+  let best = '', bestScore = 0;
+  for(const c of cands){
+    const counts = sample.map(l => l.split(c.re).length - 1);
+    const avg = counts.reduce((a, b) => a + b, 0) / counts.length;
+    if(avg < 1) continue;
+    const stable = counts.every(x => x === counts[0]) ? 1 : 0.4;
+    let score = avg * stable;
+    if(c.key === 'space') score *= 0.55;
+    if(c.key === '/') score *= 0.9;
+    if(score > bestScore){ bestScore = score; best = c.key; }
+  }
+  return bestScore >= 0.9 ? best : '';
+}
+
+function splitLine(line, delim){
+  if(!delim) return [line.trim()];
+  if(delim === 'tab' || delim === '\t') return line.split('\t').map(s => s.trim());
+  if(delim === 'space') return line.trim().split(/\s+/);
+  return line.split(delim).map(s => s.trim());
+}
+
+function looksLikeHeader(first){
+  if(!first || first.length < 2) return false;
+  const mapped = first.map(mapHeaderCell);
+  const nonIgnore = mapped.filter(r => r !== 'ignore').length;
+  return nonIgnore >= Math.max(2, Math.ceil(first.length * 0.7));
+}
+
+function parseGenericTable(text, forcedDelim){
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+  if(!lines.length) return { rows: [], header: null };
+  const delim = forcedDelim || detectDelimiter(lines);
+  const rows = lines.map(l => splitLine(l, delim));
+
+  let header = null;
+  if(rows.length > 1 && looksLikeHeader(rows[0])) header = rows.shift();
+  return { rows, header };
+}
+
+function parseCSVLine(line){
+  const out = [];
+  let cur = '', inQ = false;
+  for(let i = 0; i < line.length; i++){
+    const c = line[i];
+    if(inQ){
+      if(c === '"'){
+        if(line[i + 1] === '"'){ cur += '"'; i++; }
+        else inQ = false;
+      }else cur += c;
+    }else{
+      if(c === '"') inQ = true;
+      else if(c === ','){ out.push(cur); cur = ''; }
+      else cur += c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function parseCSV(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+  const rows = lines.map(parseCSVLine);
+  let header = null;
+  if(rows.length > 1 && looksLikeHeader(rows[0])) header = rows.shift();
+  return { rows, header };
+}
+
+function parseMDTable(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim().startsWith('|'));
+  if(lines.length < 2) return { rows: [], header: null };
+  const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(s => s.trim());
+  const header = cells(lines[0]);
+  const rows = [];
+  for(let i = 1; i < lines.length; i++){
+    if(/^\|[\s:|-]+\|$/.test(lines[i].trim())) continue;
+    rows.push(cells(lines[i]));
+  }
+  return { rows, header };
+}
+
+function parseAppTXT(text){
+  const blocks = text.split(/^-{10,}$/m);
+  const out = [];
+  for(const b of blocks){
+    const lines = b.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if(!lines.length) continue;
+    const rec = { platform:'', nickname:'', account:'', password:'', url:'', api:'', tags:[], note:'', level:'', parentName:'' };
+    const hm = lines[0].match(/^【(.+?)】(?:（(.+?)）)?$/);
+    if(!hm) continue;
+    rec.platform = hm[1];
+    rec.level = mapLevelName(hm[2] || '');
+    for(const ln of lines.slice(1)){
+      let m;
+      if((m = ln.match(/^昵称[：:]\s*(.*)$/))) rec.nickname = m[1];
+      else if((m = ln.match(/^账号[：:]\s*(.*)$/))) rec.account = m[1];
+      else if((m = ln.match(/^密码[：:]\s*(.*)$/))) rec.password = m[1];
+      else if((m = ln.match(/^网址[：:]\s*(.*)$/))) rec.url = m[1];
+      else if((m = ln.match(/^API[：:]\s*(.*)$/))) rec.api = m[1];
+      else if((m = ln.match(/^标签[：:]\s*(.*)$/))) rec.tags = m[1].split(/\s*\/\s*/).filter(Boolean);
+      else if((m = ln.match(/^父账号[：:]\s*(.*)$/))) rec.parentName = m[1];
+      else if((m = ln.match(/^备注[：:]\s*(.*)$/))) rec.note = m[1];
+    }
+    if(rec.platform || rec.account || rec.password) out.push(rec);
+  }
+  return out;
+}
+
+function recordsFromTable(table, mapping){
+  return table.rows.map(row => {
+    const rec = { platform:'', nickname:'', account:'', password:'', url:'', api:'', tags:[], note:'', level:'', parentName:'' };
+    mapping.forEach((role, i) => {
+      const v = String(row[i] == null ? '' : row[i]).trim();
+      if(!v || role === 'ignore') return;
+      if(role === 'tags') rec.tags = v.split(/[,，、\/\s]+/).filter(Boolean);
+      else if(role === 'level') rec.level = mapLevelName(v);
+      else if(role === 'parent') rec.parentName = v;
+      else rec[role] = v;
+    });
+    return rec;
+  }).filter(r => r.platform || r.account || r.password);
+}
+
+function detectImportFormat(text, filename){
+  const ext = (filename || '').toLowerCase().split('.').pop();
+  if(ext === 'csv') return 'csv';
+  if(ext === 'md' || ext === 'markdown') return 'md';
+  if(/【[^】]+】/.test(text) && /账号[：:]/.test(text) && /-{6,}/.test(text)) return 'txt-app';
+  if(/^\s*\|[\s:|-]+\|\s*$/m.test(text) && /^\s*\|.*\|\s*$/m.test(text)) return 'md';
+  return 'generic';
+}
+
+function openImport(){
+  impState = { raw:'', filename:'', mode:'none', records:[], table:{ rows:[], header:null, mapping:[] }, encryptedPayload:null, decryptedAccounts:null };
+  impShowPw = false;
+  $('#importBody').innerHTML = `
+    <div class="imp-area">
+      <textarea id="impText" placeholder="在这里粘贴要导入的账号，或选择 .xlbak 加密备份文件…&#10;每行一条，支持分号 / 逗号 / 竖线 / 斜杠 / 空格 / Tab 分隔&#10;例如：GitHub; 开发号; lizi-dev; Gh!2026Str0ng; https://github.com"></textarea>
+    </div>
+    <div class="imp-row">
+      <button class="imp-file eye-btn" id="impEyeBtn" type="button" title="显示预览中的全部密码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.6 12S5.2 5.6 12 5.6 22.4 12 22.4 12 18.8 18.4 12 18.4 1.6 12 1.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
+        显示密码
+      </button>
+      <label class="imp-file">
+        <input type="file" id="impFile" accept=".txt,.md,.csv,.markdown,.xlbak,.json,text/plain,text/csv,text/markdown,application/json">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/>
+        </svg>
+        选择文件
+      </label>
+      <select class="select" id="impDelim" style="flex:0 1 auto;">
+        <option value="">自动识别分隔符</option>
+        <option value="tab">Tab</option>
+        <option value=";">英文分号 ;</option>
+        <option value="；">中文分号 ；</option>
+        <option value=",">英文逗号 ,</option>
+        <option value="，">中文逗号 ，</option>
+        <option value="|">英文竖线 |</option>
+        <option value="｜">中文竖线 ｜</option>
+        <option value="/">斜杠 /</option>
+        <option value="space">空格</option>
+        <option value="custom">自定义…</option>
+      </select>
+      <input id="impCustomDelim" class="search-inline" placeholder="自定义分隔符" style="display:none;flex:0 0 110px;padding:8px 10px;font-size:13px;">
+      <button class="btn ghost" id="impParse" style="padding:8px 14px;font-size:13px;">重新解析</button>
+    </div>
+    <div id="impResult">
+      <div class="imp-empty">粘贴文本、选择表格文件，或选择 .xlbak 加密备份后，这里会显示解析预览</div>
+    </div>
+  `;
+  $('#importSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeImport(){
+  $('#importSheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function parseImport(){
+  const text = impState.raw || '';
+  if(!text.trim()){
+    impState.mode = 'none';
+    impState.records = [];
+    impState.table = { rows: [], header: null, mapping: [] };
+    impState.encryptedPayload = null;
+    impState.decryptedAccounts = null;
+    renderImport();
+    return;
+  }
+
+  const enc = tryParseEncrypted(text);
+  if(enc){
+    impState.mode = 'encrypted';
+    impState.encryptedPayload = enc;
+    impState.records = [];
+    impState.table = { rows: [], header: null, mapping: [] };
+    impState.decryptedAccounts = null;
+    renderImport();
+    return;
+  }
+
+  const forcedSel = $('#impDelim') ? $('#impDelim').value : '';
+  let forcedDelim = forcedSel;
+  if(forcedSel === 'custom'){
+    const custom = ($('#impCustomDelim') ? $('#impCustomDelim').value : '');
+    forcedDelim = custom || '';
+  }
+
+  const fmt = detectImportFormat(text, impState.filename);
+
+  if(!forcedDelim && fmt === 'txt-app'){
+    impState.mode = 'records';
+    impState.records = parseAppTXT(text);
+    impState.table = { rows: [], header: null, mapping: [] };
+    impState.encryptedPayload = null;
+    impState.decryptedAccounts = null;
+    renderImport();
+    return;
+  }
+
+  let table;
+  if(!forcedDelim && fmt === 'csv') table = parseCSV(text);
+  else if(!forcedDelim && fmt === 'md') table = parseMDTable(text);
+  else table = parseGenericTable(text, forcedDelim);
+
+  if(!table.rows.length){
+    impState.mode = 'none';
+    impState.records = [];
+    impState.table = { rows: [], header: null, mapping: [] };
+    impState.encryptedPayload = null;
+    impState.decryptedAccounts = null;
+    renderImport();
+    return;
+  }
+
+  const ncols = Math.max(...table.rows.map(r => r.length));
+  const cols = [];
+  for(let i = 0; i < ncols; i++){
+    cols.push(table.rows.map(r => r[i] == null ? '' : r[i]));
+  }
+
+  let mapping;
+  if(table.header){
+    mapping = [];
+    for(let i = 0; i < ncols; i++) mapping.push(mapHeaderCell(table.header[i]));
+    if(!mapping.includes('account') && !mapping.includes('password')) mapping = guessColumns(cols);
+  }else{
+    mapping = guessColumns(cols);
+  }
+
+  if(!mapping.includes('account') && !mapping.includes('password')){
+    mapping = new Array(ncols).fill('ignore');
+    if(ncols >= 1) mapping[0] = 'platform';
+    if(ncols >= 2) mapping[1] = 'account';
+    if(ncols >= 3) mapping[2] = 'password';
+  }
+
+  impState.mode = 'table';
+  impState.table = { rows: table.rows, header: table.header, mapping };
+  impState.records = recordsFromTable(impState.table, mapping);
+  impState.encryptedPayload = null;
+  impState.decryptedAccounts = null;
+  renderImport();
+}
+
+function previewTableHTML(records){
+  if(!records.length){
+    return `<div class="imp-empty">没有可导入的数据，检查一下列映射或分隔符</div>`;
+  }
+  const rows = records.slice(0, 50).map(r => {
+    const lv = r.level || (r.parentName ? 'secondary' : 'primary');
+    const pw = r.password || '';
+    const pwDisplay = impShowPw ? (pw || '—') : (pw ? '••••••' : '—');
+    return `
+      <tr>
+        <td>${esc(r.platform || '—')}</td>
+        <td>${esc(r.nickname || '')}</td>
+        <td>${esc(LEVELS[lv] || '')}</td>
+        <td>${esc(r.account || '—')}</td>
+        <td class="pw" data-pw="${esc(pw)}">${esc(pwDisplay)}</td>
+        <td>${esc(r.url || '')}</td>
+        <td>${esc(r.api || '')}</td>
+        <td>${esc(r.parentName || '')}</td>
+        <td>${esc((r.tags || []).join(' / '))}</td>
+      </tr>`;
+  }).join('');
+  return `<table>
+    <thead><tr>
+      <th>平台</th><th>昵称</th><th>类型</th><th>账号</th><th>密码</th><th>网址</th><th>API</th><th>父账号</th><th>标签</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function previewDecryptedHTML(list){
+  if(!list.length){
+    return `<div class="imp-empty">解密结果中没有账号</div>`;
+  }
+  const rows = list.slice(0, 50).map(a => {
+    const pw = a.password || '';
+    const pwDisplay = impShowPw ? (pw || '—') : (pw ? '••••••' : '—');
+    return `
+      <tr>
+        <td>${esc(a.platform || '—')}</td>
+        <td>${esc(a.nickname || '')}</td>
+        <td>${esc(LEVELS[a.level] || '')}</td>
+        <td>${esc(a.account || '—')}</td>
+        <td class="pw" data-pw="${esc(pw)}">${esc(pwDisplay)}</td>
+        <td>${esc(a.url || '')}</td>
+        <td>${esc(a.api || '')}</td>
+        <td>${esc(parentNameOf(a))}</td>
+        <td>${esc((a.tags || []).join(' / '))}</td>
+      </tr>`;
+  }).join('');
+  return `<table>
+    <thead><tr>
+      <th>平台</th><th>昵称</th><th>类型</th><th>账号</th><th>密码</th><th>网址</th><th>API</th><th>父账号</th><th>标签</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderImport(){
+  const box = $('#impResult');
+  if(!box) return;
+
+  if(impState.mode === 'none'){
+    box.innerHTML = `<div class="imp-empty">粘贴文本、选择表格文件，或选择 .xlbak 加密备份后，这里会显示解析预览</div>`;
+    return;
+  }
+
+  if(impState.mode === 'encrypted'){
+    const p = impState.encryptedPayload || {};
+    const when = p.createdAt ? new Date(p.createdAt).toLocaleString('zh-CN') : '';
+    box.innerHTML = `
+      <div class="imp-stat">
+        检测到「小栗子加密备份」${p.count ? ' · ' + p.count + ' 条账号' : ''}${when ? ' · 导出时间 ' + esc(when) : ''}
+      </div>
+      <div class="imp-pw-box">
+        <div class="imp-label">输入备份密码</div>
+        <input type="password" id="impPassword" placeholder="导出时设置的密码">
+        <button class="go" id="impDecrypt">解密并预览</button>
+        <div class="imp-msg" id="impDecryptMsg"></div>
+      </div>
+    `;
+    return;
+  }
+
+  if(impState.mode === 'decrypted'){
+    const list = impState.decryptedAccounts || [];
+    box.innerHTML = `
+      <div class="imp-stat">解密成功，共 ${list.length} 条账号，将追加到现有数据（ID 冲突会自动重新分配）</div>
+      <div class="imp-label">预览（最多显示前 50 条）</div>
+      <div class="imp-preview">${previewDecryptedHTML(list)}</div>
+    `;
+    return;
+  }
+
+  if(impState.mode === 'records'){
+    box.innerHTML = `
+      <div class="imp-stat">识别为「小栗子导出格式」，共 ${impState.records.length} 条</div>
+      <div class="imp-label">预览（最多显示前 50 条）</div>
+      <div class="imp-preview" id="impPreviewBox">${previewTableHTML(impState.records)}</div>
+    `;
+    return;
+  }
+
+  const { header, mapping, rows } = impState.table;
+  const mapHTML = mapping.map((role, i) => {
+    const label = header && header[i] ? header[i] : '第 ' + (i + 1) + ' 列';
+    return `<div class="imp-map-item">
+      <span title="${esc(label)}">${esc(label)}</span>
+      <select data-ci="${i}">
+        ${IMP_ROLES.map(([r, lb]) => `<option value="${r}" ${r === role ? 'selected' : ''}>${lb}</option>`).join('')}
+      </select>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="imp-stat">共解析到 ${rows.length} 行、${mapping.length} 列${header ? '（检测到表头）' : '（未检测到表头）'}</div>
+    <div class="imp-label">列映射（自动识别，可手动调整）</div>
+    <div class="imp-map">${mapHTML}</div>
+    <div class="imp-label">预览（最多显示前 50 条）</div>
+    <div class="imp-preview" id="impPreviewBox">${previewTableHTML(impState.records)}</div>
+  `;
+}
+
+function mergeImportedAccounts(list){
+  const idMap = new Map();
+  const existing = new Set(accounts.map(a => a.id));
+  list.forEach(a => {
+    if(!a || !a.id){ return; }
+    idMap.set(a.id, existing.has(a.id) ? uid() : a.id);
+  });
+  let added = 0;
+  const appended = [];
+  list.forEach(a => {
+    if(!a || !a.id) return;
+    const copy = JSON.parse(JSON.stringify(a));
+    copy.id = idMap.get(a.id) || uid();
+    if(copy.parentId){
+      copy.parentId = idMap.has(copy.parentId) ? idMap.get(copy.parentId) : null;
+    }
+    if(typeof copy.nickname !== 'string') copy.nickname = '';
+    if(!Array.isArray(copy.customFields)) copy.customFields = [];
+    if(!Array.isArray(copy.tags)) copy.tags = [];
+    if(!Array.isArray(copy.history)) copy.history = [];
+    if(!copy.level || !LEVELS[copy.level]) copy.level = 'primary';
+    appended.push(copy);
+    added++;
+  });
+  appended.forEach(c => accounts.push(c));
+  const allIds = new Set(accounts.map(x => x.id));
+  accounts.forEach(x => { if(x.parentId && !allIds.has(x.parentId)) x.parentId = null; });
+  return added;
+}
+
+async function decryptAndPreview(){
+  const pw = ($('#impPassword') ? $('#impPassword').value : '') || '';
+  const payload = impState.encryptedPayload;
+  const msg = $('#impDecryptMsg');
+  if(!payload){ return; }
+  if(!pw){ if(msg){ msg.className = 'imp-msg err'; msg.textContent = '请输入备份密码'; } return; }
+  if(!HAS_SUBTLE){ if(msg){ msg.className = 'imp-msg err'; msg.textContent = '当前环境不支持解密'; } return; }
+  if(msg){ msg.className = 'imp-msg'; msg.textContent = '解密中…'; }
+  try{
+    const plain = await decryptBackup(payload, pw);
+    const data = JSON.parse(plain);
+    if(!data || !Array.isArray(data.accounts)){
+      if(msg){ msg.className = 'imp-msg err'; msg.textContent = '解密结果格式不正确'; }
+      return;
+    }
+    impState.decryptedAccounts = data.accounts;
+    impState.mode = 'decrypted';
+    renderImport();
+    toast('解密成功，共 ' + data.accounts.length + ' 条');
+  }catch(err){
+    if(msg){ msg.className = 'imp-msg err'; msg.textContent = '解密失败：密码错误或文件损坏'; }
+    toast('解密失败');
+  }
+}
+
+function doImport(){
+  if(impState.mode === 'encrypted'){
+    toast('请先输入密码并解密预览');
+    return;
+  }
+  if(impState.mode === 'decrypted'){
+    const list = impState.decryptedAccounts || [];
+    if(!list.length){ toast('没有可恢复的账号'); return; }
+    const added = mergeImportedAccounts(list);
+    save();
+    closeImport();
+    renderAccounts();
+    renderDiscover();
+    toast(`已恢复 ${added} 条账号`);
+    return;
+  }
+
+  const recs = impState.records;
+  if(!recs || !recs.length){ toast('没有可导入的数据'); return; }
+
+  const now = Date.now();
+  const added = [];
+  const pending = [];
+
+  recs.forEach(r => {
+    const platform = String(r.platform || '').trim();
+    const account = String(r.account || '').trim();
+    const password = r.password || '';
+    if(!platform && !account && !password) return;
+
+    const a = {
+      id: uid(),
+      platform,
+      nickname: String(r.nickname || '').trim(),
+      account, password,
+      url: String(r.url || '').trim(),
+      api: String(r.api || '').trim(),
+      note: String(r.note || '').trim(),
+      tags: Array.isArray(r.tags) ? r.tags.filter(Boolean) : [],
+      level: r.level || (r.parentName ? 'secondary' : 'primary'),
+      parentId: null,
+      customFields: [],
+      createdAt: now,
+      lastUsedAt: 0,
+      useCount: 0,
+      history: []
+    };
+    added.push(a);
+    accounts.push(a);
+
+    const pn = String(r.parentName || '').trim();
+    if(pn) pending.push({ acc: a, name: pn });
+  });
+
+  let linked = 0;
+  pending.forEach(({ acc, name }) => {
+    const target = accounts.find(x => x !== acc && (x.platform === name || x.account === name));
+    if(target){ acc.parentId = target.id; linked++; }
+  });
+
+  save();
+  closeImport();
+  renderAccounts();
+  renderDiscover();
+  toast(`已导入 ${added.length} 条${linked ? '，关联 ' + linked + ' 条父账号' : ''}`);
+}
+
+/* =========================================================
+   清空全部账号
+   ========================================================= */
+function clearAllAccounts(){
+  if(!accounts.length){ toast('当前没有账号'); return; }
+  if(!confirm(`确定清空全部 ${accounts.length} 个账号？此操作不可恢复，建议先导出备份。`)) return;
+  if(!confirm('再次确认：所有账号（含示例数据）都会被删除，是否继续？')) return;
+  accounts = [];
+  selectedIds.clear();
+  save();
+  renderAccounts();
+  renderDiscover();
+  toast('已清空全部账号');
+}
+
+/* =========================================================
+   主题
+   ========================================================= */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', meta.theme);
+  $('#themeBtn').innerHTML = meta.theme === 'dark' ? ICON.sun : ICON.moon;
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+let suppressClickUntil = 0;
+
+function bind(){
+  $('#themeBtn').addEventListener('click', () => {
+    meta.theme = meta.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(); save();
+  });
+
+  window.addEventListener('scroll', () => {
+    $('#topbar').classList.toggle('scrolled', window.scrollY > 4);
+  }, { passive: true });
+
+  $('#fabAdd').addEventListener('click', () => openEdit(null));
+
+  let searchTimer = null;
+  $('#searchInput').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderAccounts, 120);
+  });
+
+  $('#viewSeg').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    meta.view = btn.dataset.view; save();
+    $$('#viewSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    applyViewVisibility();
+    if(multiMode) updateMultiCount();
+  });
+
+  $('#sortSel').addEventListener('change', e => {
+    meta.sort = e.target.value; save();
+    renderAccounts();
+  });
+
+  /* ---- 顶部一键显示全部密码 ---- */
+  $('#eyeAllBtn').addEventListener('click', toggleAllPasswords);
+
+  /* ---- 多选入口 ---- */
+  $('#multiBtn').addEventListener('click', () => {
+    if(multiMode) exitMulti(); else enterMulti();
+  });
+
+  /* ---- 多选条 ---- */
+  $('#mbEye').addEventListener('click', toggleAllPasswords);
+  $('#mbSelAll').addEventListener('click', () => {
+    const list = sortList(getFiltered());
+    if(!list.length) return;
+    const allSelected = list.every(a => selectedIds.has(a.id));
+    if(allSelected) list.forEach(a => selectedIds.delete(a.id));
+    else list.forEach(a => selectedIds.add(a.id));
+    renderAccounts();
+  });
+  $('#mbClear').addEventListener('click', () => {
+    selectedIds.clear();
+    renderAccounts();
+  });
+  $('#mbMove').addEventListener('click', openMovePicker);
+  $('#mbLevel').addEventListener('click', openLevelPicker);
+  $('#mbTag').addEventListener('click', openTagPicker);
+  $('#mbDelete').addEventListener('click', bulkDelete);
+  $('#mbDetach').addEventListener('click', () => {
+    if(!selectedIds.size){ toast('还没有选中账号'); return; }
+    let n = 0;
+    selectedIds.forEach(id => {
+      const a = accounts.find(x => x.id === id);
+      if(a && a.parentId){ a.parentId = null; n++; }
+    });
+    save();
+    renderAccounts();
+    renderDiscover();
+    toast(n ? `已移出 ${n} 个账号的父关系` : '选中的账号本来就没有父账号');
+  });
+  $('#mbExit').addEventListener('click', exitMulti);
+
+  /* ---- 移动选择器 ---- */
+  $('#moveCancel').addEventListener('click', closeMoveSheet);
+  $('#moveBody').addEventListener('click', e => {
+    const item = e.target.closest('.move-item');
+    if(!item) return;
+    applyMove(item.dataset.id || null);
+  });
+
+  /* ---- 改类型选择器 ---- */
+  $('#levelCancel').addEventListener('click', closeLevelSheet);
+  $('#levelBody').addEventListener('click', e => {
+    const item = e.target.closest('.move-item');
+    if(!item) return;
+    applyLevel(item.dataset.level);
+  });
+
+  /* ---- 改标签选择器 ---- */
+  $('#tagCancel').addEventListener('click', closeTagSheet);
+  $('#tagConfirm').addEventListener('click', applyTags);
+
+  /* ---- 加密备份 ---- */
+  $('#encCancel').addEventListener('click', closeEncSheet);
+  $('#encConfirm').addEventListener('click', doEncryptedExport);
+  $('#exportEncrypted').addEventListener('click', openEncSheet);
+
+  /* ---- 清空全部 ---- */
+  $('#clearAllBtn').addEventListener('click', clearAllAccounts);
+
+  /* ---- 列表长按进入多选 ---- */
+  let pressTimer = null, pressId = null;
+  $('#listView').addEventListener('pointerdown', e => {
+    if(multiMode) return;
+    const card = e.target.closest('.acc-card');
+    if(!card) return;
+    if(e.target.closest('[data-act]') || e.target.closest('button')) return;
+    pressId = card.dataset.id;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      if(!pressId) return;
+      suppressClickUntil = Date.now() + 500;
+      const id = pressId;
+      enterMulti();
+      selectedIds.add(id);
+      renderAccounts();
+      updateMultiCount();
+      pressId = null;
+      toast('已进入多选');
+    }, 500);
+  });
+  $('#listView').addEventListener('pointermove', () => {
+    if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+  });
+  $('#listView').addEventListener('pointerup', () => {
+    if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+  });
+  $('#listView').addEventListener('pointercancel', () => {
+    if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+  });
+
+  /* ---- 列表卡片点击 ---- */
+  $('#listView').addEventListener('click', e => {
+    if(Date.now() < suppressClickUntil) return;
+    const card = e.target.closest('.acc-card');
+    if(!card) return;
+    const id = card.dataset.id;
+
+    if(multiMode){
+      e.preventDefault();
+      toggleSelect(id);
+      const checked = selectedIds.has(id);
+      card.classList.toggle('checked', checked);
+      const cb = card.querySelector('.cb');
+      if(cb) cb.textContent = checked ? '✓' : '';
+      updateMultiCount();
+      return;
+    }
+
+    const actBtn = e.target.closest('[data-act]');
+    if(actBtn){
+      e.stopPropagation();
+      const a = accounts.find(x => x.id === id);
+      if(!a) return;
+      if(actBtn.dataset.act === 'copy'){ copyText(a.password || ''); }
+      if(actBtn.dataset.act === 'toggle'){
+        const span = card.querySelector('[data-pw]');
+        const shown = span.dataset.pw === '1';
+        span.dataset.pw = shown ? '0' : '1';
+        const p = previewText(a);
+        span.textContent = shown
+          ? (p.password ? '•'.repeat(Math.min(12, Math.max(6, p.password.length))) : '—')
+          : (a.password || '—');
+        actBtn.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+      }
+      return;
+    }
+    openDetail(id);
+  });
+
+  /* ---- 分类视图 ---- */
+  $('#treeView').addEventListener('click', e => {
+    const head = e.target.closest('.tree-group-head');
+    if(head){
+      const group = head.closest('.tree-group');
+      const key = group.dataset.group;
+      if(collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
+      group.classList.toggle('collapsed');
+      return;
+    }
+    const node = e.target.closest('.tree-card');
+    if(!node) return;
+    if(multiMode){
+      toggleSelect(node.dataset.id);
+      renderAccounts();
+      return;
+    }
+    openDetail(node.dataset.id);
+  });
+
+  /* ---- 平台视图 ---- */
+  $('#platformView').addEventListener('click', e => {
+    const head = e.target.closest('.pf-head');
+    if(head){
+      const group = head.closest('.pf-group');
+      const key = group.dataset.pg;
+      if(collapsedPlatforms.has(key)) collapsedPlatforms.delete(key); else collapsedPlatforms.add(key);
+      group.classList.toggle('collapsed');
+      return;
+    }
+    const item = e.target.closest('.pf-item');
+    if(!item) return;
+    const id = item.dataset.id;
+    if(multiMode){
+      toggleSelect(id);
+      renderAccounts();
+      return;
+    }
+    const actBtn = e.target.closest('[data-act]');
+    if(actBtn){
+      e.stopPropagation();
+      const a = accounts.find(x => x.id === id);
+      if(!a) return;
+      if(actBtn.dataset.act === 'copy'){ copyText(a.password || ''); }
+      if(actBtn.dataset.act === 'toggle'){
+        const span = item.querySelector('[data-pw]');
+        const shown = span.dataset.pw === '1';
+        span.dataset.pw = shown ? '0' : '1';
+        const p = previewText(a);
+        span.textContent = shown
+          ? (p.password ? '•'.repeat(Math.min(10, Math.max(6, p.password.length))) : '—')
+          : (a.password || '—');
+        actBtn.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+      }
+      return;
+    }
+    openDetail(id);
+  });
+
+  /* ---- 标签视图 ---- */
+  $('#tagView').addEventListener('click', e => {
+    const head = e.target.closest('.tag-head');
+    if(head){
+      const group = head.closest('.tag-group');
+      const key = group.dataset.tg;
+      if(collapsedTags.has(key)) collapsedTags.delete(key); else collapsedTags.add(key);
+      group.classList.toggle('collapsed');
+      return;
+    }
+    const item = e.target.closest('.tag-item');
+    if(!item) return;
+    const id = item.dataset.id;
+    if(multiMode){
+      toggleSelect(id);
+      renderAccounts();
+      return;
+    }
+    const actBtn = e.target.closest('[data-act]');
+    if(actBtn){
+      e.stopPropagation();
+      const a = accounts.find(x => x.id === id);
+      if(!a) return;
+      if(actBtn.dataset.act === 'copy'){ copyText(a.password || ''); }
+      if(actBtn.dataset.act === 'toggle'){
+        const span = item.querySelector('[data-pw]');
+        const shown = span.dataset.pw === '1';
+        span.dataset.pw = shown ? '0' : '1';
+        const p = previewText(a);
+        span.textContent = shown
+          ? (p.password ? '•'.repeat(Math.min(10, Math.max(6, p.password.length))) : '—')
+          : (a.password || '—');
+        actBtn.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+      }
+      return;
+    }
+    openDetail(id);
+  });
+
+  /* ---- 底部导航 ---- */
+  $$('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const name = tab.dataset.tab;
+      if(multiMode && name !== 'accounts') exitMulti();
+      $$('.tab').forEach(t => t.classList.toggle('active', t === tab));
+      $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if(name === 'graph') renderGraph();
+      if(name === 'discover') renderDiscover();
+    });
+  });
+
+  /* ---- 详情浮层 ---- */
+  $('#detailBack').addEventListener('click', closeDetail);
+  $('#detailEdit').addEventListener('click', () => { if(currentDetailId) openEdit(currentDetailId); });
+  $('#detailBody').addEventListener('click', e => {
+    const copyBtn = e.target.closest('[data-copy]');
+    if(copyBtn){ copyText(copyBtn.dataset.copy || ''); return; }
+    const openBtn = e.target.closest('[data-open]');
+    if(openBtn){
+      const id = openBtn.dataset.open;
+      const a = accounts.find(x => x.id === id);
+      if(a){ currentDetailId = id; suggestedPw = genPassword(16); renderDetail(); }
+    }
+  });
+
+  /* ---- 编辑浮层 ---- */
+  $('#editCancel').addEventListener('click', closeEdit);
+  $('#editSave').addEventListener('click', saveEdit);
+
+  /* ---- 发现页：复制 / 打开 / 重复密码显示 ---- */
+  $('#view-discover').addEventListener('click', e => {
+    const copyBtn = e.target.closest('[data-copy]');
+    if(copyBtn){ copyText(copyBtn.dataset.copy || ''); return; }
+    const eyeBtn = e.target.closest('.dup-eye');
+    if(eyeBtn){
+      const span = $('#dupBox').querySelector(`.pwtxt[data-dup-pw="${eyeBtn.dataset.idx}"]`);
+      if(!span) return;
+      const shown = span.dataset.shown === '1';
+      span.dataset.shown = shown ? '0' : '1';
+      span.textContent = shown
+        ? '•'.repeat(Math.min(16, Math.max(8, (span.dataset.pw || '').length)))
+        : (span.dataset.pw || '');
+      eyeBtn.innerHTML = shown ? ICON.eye : ICON.eyeOff;
+      return;
+    }
+    const openBtn = e.target.closest('[data-open]');
+    if(openBtn){ openDetail(openBtn.dataset.open); }
+  });
+
+  /* ---- 导出 ---- */
+  $('#exportAll').addEventListener('click', () => {
+    doExport(sortList(accounts), '小栗子-全部密码');
+  });
+  $('#exportOneBtn').addEventListener('click', () => {
+    const id = $('#exportOne').value;
+    if(!id){ toast('请先选择一个账号'); return; }
+    const a = accounts.find(x => x.id === id);
+    if(!a) return;
+    doExport([a], '小栗子-' + (a.platform || '账号'));
+  });
+
+  /* ---- 导入 ---- */
+  $('#importBtn').addEventListener('click', openImport);
+  $('#importCancel').addEventListener('click', closeImport);
+  $('#importConfirm').addEventListener('click', doImport);
+
+  $('#importBody').addEventListener('input', e => {
+    if(e.target && e.target.id === 'impText'){
+      clearTimeout(impDebounce);
+      impDebounce = setTimeout(() => {
+        impState.raw = e.target.value;
+        impState.filename = '';
+        parseImport();
+      }, 320);
+    }
+    if(e.target && e.target.id === 'impCustomDelim'){
+      clearTimeout(impDebounce);
+      impDebounce = setTimeout(() => parseImport(), 320);
+    }
+  });
+
+  $('#importBody').addEventListener('change', e => {
+    if(e.target && e.target.id === 'impFile'){
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        impState.raw = String(reader.result || '');
+        impState.filename = f.name;
+        const ta = $('#impText');
+        if(ta) ta.value = impState.raw;
+        parseImport();
+      };
+      reader.readAsText(f, 'utf-8');
+      return;
+    }
+    if(e.target && e.target.id === 'impDelim'){
+      const custom = $('#impCustomDelim');
+      if(custom){
+        custom.style.display = e.target.value === 'custom' ? 'block' : 'none';
+      }
+      parseImport();
+      return;
+    }
+    const sel = e.target.closest('select[data-ci]');
+    if(sel){
+      const ci = Number(sel.dataset.ci);
+      impState.table.mapping[ci] = sel.value;
+      impState.records = recordsFromTable(impState.table, impState.table.mapping);
+      const pv = $('#impPreviewBox');
+      if(pv) pv.innerHTML = previewTableHTML(impState.records);
+    }
+  });
+
+  $('#importBody').addEventListener('click', e => {
+    if(e.target.closest('#impEyeBtn')){
+      impShowPw = !impShowPw;
+      const btn = e.target.closest('#impEyeBtn');
+      btn.classList.toggle('active', impShowPw);
+      document.querySelectorAll('#impResult td.pw').forEach(td => {
+        const pw = td.dataset.pw || '';
+        td.textContent = impShowPw ? (pw || '—') : (pw ? '••••••' : '—');
+      });
+      return;
+    }
+    if(e.target.closest('#impParse')){
+      const ta = $('#impText');
+      impState.raw = ta ? ta.value : impState.raw;
+      parseImport();
+      return;
+    }
+    if(e.target.closest('#impDecrypt')){
+      decryptAndPreview();
+      return;
+    }
+  });
+
+  /* ---- 总览图交互 ---- */
+  const svgEl = $('#graphSvg');
+  let dragging = false, lastX = 0, lastY = 0, moved = false;
+
+  svgEl.addEventListener('pointerdown', e => {
+    dragging = true; moved = false;
+    lastX = e.clientX; lastY = e.clientY;
+    svgEl.setPointerCapture(e.pointerId);
+  });
+  svgEl.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const rect = svgEl.getBoundingClientRect();
+    const k = Math.min(800 / rect.width, 620 / rect.height);
+    const dx = (e.clientX - lastX) * k;
+    const dy = (e.clientY - lastY) * k;
+    if(Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+    graphState.tx += dx; graphState.ty += dy;
+    lastX = e.clientX; lastY = e.clientY;
+    applyTransform();
+  });
+  svgEl.addEventListener('pointerup', e => {
+    dragging = false;
+    if(!moved){
+      const g = e.target.closest ? e.target.closest('.g-node') : null;
+      if(g) selectNode(g.dataset.id);
+      else {
+        graphState.selected = null;
+        svgEl.querySelectorAll('.g-node, .g-link').forEach(el => el.classList.remove('hl', 'dim'));
+      }
+    }
+  });
+  svgEl.addEventListener('pointercancel', () => { dragging = false; });
+
+  svgEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = svgEl.getBoundingClientRect();
+    const k = Math.min(800 / rect.width, 620 / rect.height);
+    const px = (e.clientX - rect.left) * k;
+    const py = (e.clientY - rect.top) * k;
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const next = Math.min(3, Math.max(0.35, graphState.scale * factor));
+    const ratio = next / graphState.scale;
+    graphState.tx = px - (px - graphState.tx) * ratio;
+    graphState.ty = py - (py - graphState.ty) * ratio;
+    graphState.scale = next;
+    applyTransform();
+  }, { passive: false });
+
+  $('#gReset').addEventListener('click', () => {
+    graphState.tx = 0; graphState.ty = 0; graphState.scale = 1; graphState.selected = null;
+    renderGraph();
+  });
+
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if($('#tagSheet').classList.contains('open')) closeTagSheet();
+      else if($('#encSheet').classList.contains('open')) closeEncSheet();
+      else if($('#levelSheet').classList.contains('open')) closeLevelSheet();
+      else if($('#moveSheet').classList.contains('open')) closeMoveSheet();
+      else if($('#importSheet').classList.contains('open')) closeImport();
+      else if($('#editSheet').classList.contains('open')) closeEdit();
+      else if($('#detailSheet').classList.contains('open')) closeDetail();
+      else if(multiMode) exitMulti();
+    }
+  });
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+function init(){
+  load();
+  applyTheme();
+  $('#sortSel').value = meta.sort;
+  $$('#viewSeg button').forEach(b => b.classList.toggle('active', b.dataset.view === meta.view));
+  applyViewVisibility();
+
+  bind();
+  renderAccounts();
+  renderDiscover();
+}
+
+init();
+</script>
+</body>
+</html>

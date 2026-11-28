@@ -1,0 +1,14 @@
+{
+  "appId": "com.xiaolizi.vault",
+  "appName": "小栗子密码",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

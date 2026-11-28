@@ -1,0 +1,39 @@
+# === 工具链 / 依赖（体积大，不入库） ===
+.android-sdk/
+.jdk21/
+node_modules/
+**/node_modules/
+.gradle/
+**/.gradle/
+build/
+**/build/
+
+# === 本地环境配置 ===
+local.properties
+**/local.properties
+keystore.properties
+**/keystore.properties
+*.jks
+*.keystore
+
+# === 构建产物 ===
+*.apk
+*.aab
+**/outputs/
+captures/
+.cxx/
+.idea/
+*.iml
+
+# === 含敏感数据的导出文件，禁止提交 ===
+小栗子-全部密码*
+*.xlbak
+
+# === 编辑器 / 工具缓存 ===
+.trae/
+.trae-html-share-packages/
+.notebook/
+.screenshots/
+.DS_Store
+Thumbs.db
+*.log

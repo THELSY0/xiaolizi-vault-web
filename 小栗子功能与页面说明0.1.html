@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小栗子 · 功能与页面说明</title>
+<!--
+设计判断：
+1. 视觉锚点：学术特刊式学习页——浅底刊头、编号模块推进，说明一个系统的功能与页面结构。
+2. 主色相来源：取自密码管理工具的"保险箱/手册"气质，配色套名=抹茶牛乳。
+3. 底色理由：冷静说明页，低饱和绿系浅底，不用刊物米黄。
+4. 阅读问题：读完应能说清"小栗子有哪些功能、每个页面做什么、它是什么形态的应用"。
+5. 结构选型：编号模块为主，页面导航用流程链辅助，末尾用注意条收束。
+6. 示意角色：纯文字与轻量结构表达，不使用照片；层级关系用简单列表与流程链讲清。
+-->
+<style>
+:root{
+  --bg:#F1F0EB;
+  --ink:#2A332C;
+  --ink-soft:#5C685E;
+  --accent:#8EA88D;
+  --accent-2:#B3C6AD;
+  --line:#D8D8CE;
+  --warn:#B0713F;
+  --good:#438855;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px;
+  line-height:1.75;
+  padding:0 0 56px;
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 22px;}
+.masthead{
+  padding:34px 0 8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  font-size:13px;
+  letter-spacing:.12em;
+  color:var(--ink-soft);
+}
+h1{
+  font-size:30px;
+  line-height:1.3;
+  margin:10px 0 6px;
+  letter-spacing:.02em;
+}
+.subtitle{color:var(--ink-soft);font-size:15px;margin-bottom:26px;}
+.rule{border:none;border-top:2px solid var(--ink);margin:0 0 26px;}
+h2{
+  font-size:20px;
+  margin:40px 0 18px;
+  padding-left:12px;
+  border-left:4px solid var(--accent);
+}
+.module{
+  margin:0 0 26px;
+  padding:18px 0 4px;
+  border-top:1px solid var(--line);
+}
+.module-head{
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  margin-bottom:8px;
+}
+.num{
+  font-family:"SF Mono",Menlo,Consolas,monospace;
+  font-size:14px;
+  color:var(--accent);
+  letter-spacing:.08em;
+}
+.module-head h3{font-size:17px;}
+.module p{color:var(--ink);margin-bottom:8px;}
+.module ul{padding-left:1.2em;margin:6px 0 10px;}
+.module li{margin-bottom:6px;}
+.module li::marker{color:var(--accent);}
+.soft{color:var(--ink-soft);font-size:14px;}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14.5px;
+  margin:10px 0 14px;
+}
+th,td{
+  text-align:left;
+  padding:9px 10px;
+  border-bottom:1px solid var(--line);
+  vertical-align:top;
+}
+th{color:var(--ink-soft);font-weight:600;font-size:13px;letter-spacing:.06em;}
+.chain{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  margin:14px 0 6px;
+}
+.chain .stage{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:6px 12px;
+  font-size:14px;
+}
+.chain .arrow{color:var(--accent);font-size:16px;}
+.note{
+  border-left:4px solid var(--warn);
+  background:#F6EFE7;
+  padding:12px 14px;
+  margin:18px 0;
+  font-size:14.5px;
+}
+.good-note{
+  border-left:4px solid var(--good);
+  background:#EDF3EC;
+  padding:12px 14px;
+  margin:18px 0;
+  font-size:14.5px;
+}
+@media (min-width:720px){
+  h1{font-size:36px;}
+}
+</style>
+</head>
+<body data-visualization-style="knowledge-technology">
+<div class="wrap">
+
+  <div class="masthead">
+    <span>产品说明</span>
+    <span>小栗子 · 密码管理</span>
+  </div>
+  <h1>小栗子：功能与页面说明</h1>
+  <p class="subtitle">一个本地账号密码管理应用。本文整理它的功能范围、账号组织方式和每个页面的职责，可作为继续开发或打包迁移时的依据。</p>
+  <hr class="rule">
+
+  <div class="module">
+    <div class="module-head"><span class="num">01</span><h3>应用概况</h3></div>
+    <p>「小栗子」用于集中管理个人在各平台的账号与密码。每条记录包含<strong>账号、密码、网址、账号平台、备注</strong>，部分账号还可补充 <strong>API 密钥</strong>等信息。数据保存在应用自己的记录里，不依赖外部服务。</p>
+    <p>界面支持<strong>深色 / 浅色主题切换</strong>，切换带平滑过渡动画；底部导航栏与顶部工具栏固定不随页面滚动，并带毛玻璃效果。</p>
+  </div>
+
+  <div class="module">
+    <div class="module-head"><span class="num">02</span><h3>账号的组织方式</h3></div>
+    <p>账号按层级组织，反映真实的登录依赖关系：</p>
+    <ul>
+      <li><strong>根账号</strong>：手机号等身份标识，是所有账号的源头。</li>
+      <li><strong>一级账号</strong>：微信、QQ、GitHub 等核心社交与平台账号。</li>
+      <li><strong>二级账号</strong>：用一级账号授权登录的其他平台；其父账号可以包含根账号。</li>
+    </ul>
+    <p>父账号与子账号<strong>自动关联</strong>，无需手动维护关系。账号可打上<strong>标签</strong>（工作、个人、金融、社交等自定义分类），未打标签的账号在分类视图中归入「其他」。</p>
+  </div>
+
+  <div class="module">
+    <div class="module-head"><span class="num">03</span><h3>功能特性</h3></div>
+    <ul>
+      <li><strong>账号增删改查</strong>：完整管理账号、密码、网址、平台、备注、API 信息。</li>
+      <li><strong>智能识别录入</strong>：粘贴「账号；密码；平台；API」格式的文本，自动识别并填入对应字段。</li>
+      <li><strong>多种排序</strong>：按添加时间、账号名称、使用频率、最近使用。</li>
+      <li><strong>两种视图</strong>：列表视图，以及以账号类型为最高级分类、逐层展开收起的分类视图（思维导图样式，带连接线）。</li>
+      <li><strong>密码详情</strong>：密码可见时保持高对比度；展示<strong>历史密码</strong>（历次修改的密码自动保留，最多 20 条，可查看复制）、<strong>密码强度</strong>（弱 / 中 / 强分级并给改进建议）、<strong>推荐密码</strong>（随机 16 位强密码，可刷新、一键复制）。</li>
+      <li><strong>安全分析</strong>：密码重复检测、密码强度检测。</li>
+      <li><strong>导出</strong>：支持导出全部密码或单个账号的密码。</li>
+    </ul>
+  </div>
+
+  <div class="module">
+    <div class="module-head"><span class="num">04</span><h3>页面结构</h3></div>
+    <p>应用由三个主页面加一个详情页组成，底部导航栏固定切换：</p>
+    <div class="chain">
+      <span class="stage">账号</span><span class="arrow">→</span>
+      <span class="stage">总览</span><span class="arrow">→</span>
+      <span class="stage">发现</span><span class="arrow">→</span>
+      <span class="stage">密码详情</span>
+    </div>
+    <table>
+      <tr><th>页面</th><th>职责</th></tr>
+      <tr><td>账号</td><td>账号的日常管理：列表 / 分类两种视图、搜索、排序、新增、编辑、删除。</td></tr>
+      <tr><td>总览</td><td>把所有关联账号画成网状双链图：关联账号之间用线连接，视图可拖动缩放，点击节点后高亮其关联连线。</td></tr>
+      <tr><td>发现</td><td>安全分析与工具：密码重复检测、密码强度检测、密码导出（全部或单个）。</td></tr>
+      <tr><td>密码详情</td><td>单条账号的完整信息：密码查看、历史密码、密码强度、推荐密码、子账号与 API 信息、关联项目。</td></tr>
+    </table>
+  </div>
+
+  <div class="module">
+    <div class="module-head"><span class="num">05</span><h3>技术形态与边界</h3></div>
+    <p>「小栗子」是一个<strong>网页应用</strong>，由 HTML、CSS、JavaScript 编写：HTML 负责内容结构，CSS 负责视觉（主题、毛玻璃、过渡动画），JavaScript 负责交互逻辑（增删改查、识别、图关系、检测与导出）。修改后刷新即生效，无需下载安装。</p>
+    <p>它<strong>不是独立 APK</strong>，不能直接作为安卓安装包本地安装。如需打包成 APK，理论路径是套一层 WebView 壳（如 Capacitor、uni-app），但这属于「网页套壳」路线，与 Kotlin/Java 原生开发是两条不同的技术路线。</p>
+    <div class="note">密码类应用涉及敏感数据。当前数据保存在应用记录中；若迁移到独立安装包或自建服务，需要重新设计本地加密存储方案，不能直接照搬网页版的数据方式。</div>
+    <div class="good-note">如果只是日常使用，直接在浏览器打开即可，体验接近原生应用；也可以把页面添加到手机主屏幕，方便随时打开。</div>
+  </div>
+
+  <p class="soft">说明：以上内容整理自「小栗子」当前已实现的功能（截至 2026 年 11 月 21 日的版本），后续功能调整以最新版本为准。</p>
+
+</div>
+</body>
+</html>
